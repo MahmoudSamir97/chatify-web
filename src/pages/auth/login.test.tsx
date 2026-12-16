@@ -1,0 +1,30 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { it, vi, expect, afterAll, beforeAll } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { Login } from './login';
+
+const server = setupServer(
+  http.post('http://localhost:5000/api/auth/login', () =>
+    HttpResponse.json({ message: 'Invalid email or password' }, { status: 401 }),
+  ),
+);
+beforeAll(() => server.listen());
+afterAll(() => server.close());
+it('keeps failed logins on the form without recording credentials', async () => {
+  const user = userEvent.setup();
+  const success = vi.fn();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Login onLogin={success} />
+    </QueryClientProvider>,
+  );
+  await user.type(screen.getByLabelText('Email'), 'synthetic@example.com');
+  await user.type(screen.getByLabelText('Password'), 'incorrect');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+  expect(success).not.toHaveBeenCalled();
+  expect(localStorage.length).toBe(0);
+});
