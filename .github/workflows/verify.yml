@@ -1,0 +1,47 @@
+name: Verify web client
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'build/**', 'feat/**', 'fix/**', 'ci/**', 'docs/**', 'chore/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VITE_API_URL: http://localhost:5000/api
+      VITE_SOCKET_URL: http://localhost:5000
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run architecture
+      - run: npm run format:check
+      - run: npm run coverage
+      - run: npm run build
+      - name: Prepare disposable API
+        env:
+          CHATIFY_TEST_API: ${{ runner.temp }}/chatify-api
+        run: |
+          git clone --no-checkout https://github.com/MahmoudSamir97/chatify-api.git "$CHATIFY_TEST_API"
+          git -C "$CHATIFY_TEST_API" checkout --detach 20f033e8159d902c510f1055ca4cab9e71207efa
+          npm ci --prefix "$CHATIFY_TEST_API"
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+        env:
+          CHATIFY_TEST_API: ${{ runner.temp }}/chatify-api
