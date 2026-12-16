@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+body {
+  font:
+    16px system-ui,
+    sans-serif;
+  color: #173a32;
+  background: #f2f7f6;
+}
+.workspace {
+  display: flex;
+  gap: 24px;
+}
+aside,
+.panel,
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.panel {
+  flex: 1;
+}
+button,
+input {
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  padding: 10px;
+}
+button {
+  cursor: pointer;
+}
+.row {
+  display: flex;
+  gap: 12px;
+}
+input {
+  width: 100%;
+}
+.auth {
+  max-width: 400px;
+  margin: auto;
+}
