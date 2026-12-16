@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, useRef } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import {
   QueryClient,
@@ -11,15 +11,26 @@ import {
 } from '@tanstack/react-query';
 import { session, signOut, type Account } from '@/entities/session';
 import { Login, Signup, Forgot, Reset, Verify } from '@/pages/auth';
-const Chat = lazy(() => import('@/pages/chat').then(({ Chat }) => ({ default: Chat })));
+
 import { HttpError, retryRead } from '@/shared/http';
 import { Button, ErrorText } from '@/shared/ui';
 
-function Workspace({ user, expire }: { user: Account; expire: () => void }) {
+const Chat = lazy(() => import('@/pages/chat').then(({ Chat }) => ({ default: Chat })));
+
+function Workspace({
+  user,
+  expire,
+  signedOut,
+}: {
+  user: Account;
+  expire: () => void;
+  signedOut: () => void;
+}) {
   const root = useQueryClient();
+  const active = useRef(true);
   const [cache] = useState(() => {
     const handle = (error: Error) => {
-      if (error instanceof HttpError && error.status === 401) expire();
+      if (active.current && error instanceof HttpError && error.status === 401) expire();
     };
     return new QueryClient({
       queryCache: new QueryCache({ onError: handle }),
@@ -30,12 +41,17 @@ function Workspace({ user, expire }: { user: Account; expire: () => void }) {
       },
     });
   });
-  useEffect(() => () => cache.clear(), [cache]);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+      cache.clear();
+    };
+  }, [cache]);
   const logout = useMutation({
     mutationFn: signOut,
     onSuccess: () => {
-      expire();
-      announce();
+      if (active.current) signedOut();
     },
   });
   return (
@@ -45,24 +61,26 @@ function Workspace({ user, expire }: { user: Account; expire: () => void }) {
         <Chat
           user={user}
           saved={(account) => {
+            if (!active.current || root.getQueryData(session.queryKey)?._id !== account._id)
+              return;
+            void root.cancelQueries({ queryKey: session.queryKey });
             root.setQueryData(session.queryKey, account);
             void cache.invalidateQueries();
           }}
-          logout={() => logout.mutate()}
+          logout={() => {
+            if (!logout.isPending) logout.mutate();
+          }}
           expire={expire}
         />
       </Suspense>
     </QueryClientProvider>
   );
 }
-function announce() {
-  const channel = new BroadcastChannel('chatify-session');
-  channel.postMessage('changed');
-  channel.close();
-}
 export function Router() {
   const client = useQueryClient();
   const current = useQuery(session);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  const announce = () => channelRef.current?.postMessage('changed');
   const [expired, setExpired] = useState(false);
   const reset = useCallback(
     (account: Account | null) => {
@@ -77,14 +95,18 @@ export function Router() {
   }, [reset]);
   useEffect(() => {
     const channel = new BroadcastChannel('chatify-session');
+    channelRef.current = channel;
     channel.onmessage = () => {
       reset(null);
       void client.invalidateQueries({ queryKey: session.queryKey });
     };
-    return () => channel.close();
+    return () => {
+      channelRef.current = null;
+      channel.close();
+    };
   }, [reset, client]);
   if (current.isPending) return <main role="status">Checking your session…</main>;
-  if (current.isError)
+  if (current.isError && !current.data)
     return (
       <main>
         <ErrorText error={current.error} />
@@ -121,7 +143,15 @@ export function Router() {
         path="/"
         element={
           user ? (
-            <Workspace key={user._id} user={user} expire={expire} />
+            <Workspace
+              key={user._id}
+              user={user}
+              expire={expire}
+              signedOut={() => {
+                reset(null);
+                announce();
+              }}
+            />
           ) : (
             <Navigate to="/login" replace />
           )

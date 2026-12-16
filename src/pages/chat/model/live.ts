@@ -28,7 +28,7 @@ export function useLive(userId: string, selected: string | null, expire: () => v
   const [typingIn, setTypingIn] = useState<string | null>(null);
   const outgoing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
-    const connection: LiveSocket = io(config.socket, {
+    const connection: LiveSocket = io(config().socket, {
       withCredentials: true,
       autoConnect: false,
     });

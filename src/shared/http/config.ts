@@ -27,4 +27,4 @@ export function parseConfig(env: Record<string, unknown>) {
     );
   return { api: parsed.data.VITE_API_URL, socket: parsed.data.VITE_SOCKET_URL };
 }
-export const config = parseConfig(import.meta.env);
+export const config = () => parseConfig(import.meta.env);

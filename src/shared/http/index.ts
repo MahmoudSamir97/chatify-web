@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { config } from './config';
 export { config, parseConfig } from './config';
 
-const client = axios.create({ baseURL: config.api, withCredentials: true, timeout: 15000 });
+const client = axios.create({ withCredentials: true, timeout: 15000 });
 const errorBody = z.object({
   message: z.string().optional(),
   errors: z.array(z.object({ message: z.string() })).optional(),
@@ -19,7 +19,7 @@ export class HttpError extends Error {
 export const notice = z.object({ message: z.string() });
 export async function request<T>(schema: z.ZodType<T>, options: AxiosRequestConfig) {
   try {
-    const { data } = await client.request<unknown>(options);
+    const { data } = await client.request<unknown>({ baseURL: config().api, ...options });
     const result = schema.safeParse(data);
     if (!result.success)
       throw new HttpError(502, 'Unexpected response from the server. Please refresh.');
