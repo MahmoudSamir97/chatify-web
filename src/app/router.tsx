@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import {
   QueryClient,
@@ -10,12 +10,13 @@ import {
   useMutation,
 } from '@tanstack/react-query';
 import { session, signOut, type Account } from '@/entities/session';
-import { Login } from '@/pages/auth';
-import { Chat } from '@/pages/chat';
+import { Login, Signup, Forgot, Reset, Verify } from '@/pages/auth';
+const Chat = lazy(() => import('@/pages/chat').then(({ Chat }) => ({ default: Chat })));
 import { HttpError, retryRead } from '@/shared/http';
 import { Button, ErrorText } from '@/shared/ui';
 
 function Workspace({ user, expire }: { user: Account; expire: () => void }) {
+  const root = useQueryClient();
   const [cache] = useState(() => {
     const handle = (error: Error) => {
       if (error instanceof HttpError && error.status === 401) expire();
@@ -40,7 +41,17 @@ function Workspace({ user, expire }: { user: Account; expire: () => void }) {
   return (
     <QueryClientProvider client={cache}>
       <ErrorText error={logout.error} />
-      <Chat user={user} logout={() => logout.mutate()} expire={expire} />
+      <Suspense fallback={<main role="status">Opening your chats…</main>}>
+        <Chat
+          user={user}
+          saved={(account) => {
+            root.setQueryData(session.queryKey, account);
+            void cache.invalidateQueries();
+          }}
+          logout={() => logout.mutate()}
+          expire={expire}
+        />
+      </Suspense>
     </QueryClientProvider>
   );
 }
@@ -83,6 +94,10 @@ export function Router() {
   const user = current.data;
   return (
     <Routes>
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/auth/:id/verify/:token" element={<Verify />} />
+      <Route path="/forget-password" element={<Forgot />} />
+      <Route path="/auth/reset-password/:id/:token" element={<Reset />} />
       <Route
         path="/login"
         element={

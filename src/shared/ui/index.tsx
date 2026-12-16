@@ -15,7 +15,13 @@ export function Avatar({ name, photo }: { name: string; photo?: string }) {
       {valid ? (
         <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setFailed(photo)} />
       ) : (
-        name.slice(0, 2).toUpperCase()
+        name
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((word) => Array.from(word)[0])
+          .join('')
+          .toUpperCase()
       )}
     </span>
   );
@@ -67,4 +73,37 @@ export function ErrorText({ error }: { error: Error | null }) {
       {error.message}
     </p>
   ) : null;
+}
+export function PhotoInput({
+  onFile,
+  label,
+  disabled,
+}: {
+  onFile: (file: File) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  const [error, setError] = useState('');
+  return (
+    <label>
+      {label}
+      <input
+        disabled={disabled}
+        type="file"
+        accept="image/*"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+            setError('Choose an image up to 5 MB.');
+            event.target.value = '';
+            return;
+          }
+          setError('');
+          onFile(file);
+        }}
+      />
+      {error && <span role="alert">{error}</span>}
+    </label>
+  );
 }

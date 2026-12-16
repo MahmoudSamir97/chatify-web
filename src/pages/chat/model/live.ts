@@ -86,8 +86,19 @@ export function useLive(userId: string, selected: string | null, expire: () => v
     connection.on('stop typing', (id) =>
       setTypingIn((previous) => (previous === id ? null : previous)),
     );
-    connection.connect();
+    function disconnect() {
+      connection.disconnect();
+      offline();
+    }
+    function connect() {
+      connection.connect();
+    }
+    window.addEventListener('offline', disconnect);
+    window.addEventListener('online', connect);
+    if (navigator.onLine) connect();
     return () => {
+      window.removeEventListener('offline', disconnect);
+      window.removeEventListener('online', connect);
       clearTimeout(incoming);
       connection.removeAllListeners();
       connection.disconnect();

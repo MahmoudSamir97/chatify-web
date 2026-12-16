@@ -29,3 +29,26 @@ export const session = queryOptions({
 export const signIn = async (data: { email: string; password: string }) =>
   (await request(response, { method: 'post', url: '/auth/login', data })).user;
 export const signOut = () => request(notice, { method: 'post', url: '/auth/logout' });
+export { names, password } from './validation';
+export async function updateAccount(
+  data: Pick<Account, 'fullname' | 'username' | 'bio' | 'phoneNumber'>,
+) {
+  return (
+    await request(z.object({ updatedUser: account }), {
+      url: '/user/profile',
+      method: 'patch',
+      data,
+    })
+  ).updatedUser;
+}
+export async function updatePhoto(file: File | null) {
+  const data = new FormData();
+  if (file) data.append('profileImage', file);
+  return (
+    await request(response, {
+      url: '/user/profile-image',
+      method: file ? 'post' : 'delete',
+      data: file ? data : undefined,
+    })
+  ).user;
+}
