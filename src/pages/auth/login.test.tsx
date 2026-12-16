@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { it, vi, expect, afterAll, beforeAll } from 'vitest';
@@ -18,7 +19,9 @@ it('keeps failed logins on the form without recording credentials', async () => 
   const success = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Login onLogin={success} />
+      <MemoryRouter>
+        <Login onLogin={success} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   await user.type(screen.getByLabelText('Email'), 'synthetic@example.com');

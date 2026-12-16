@@ -28,7 +28,7 @@ export function useLive(userId: string, selected: string | null, expire: () => v
   const [typingIn, setTypingIn] = useState<string | null>(null);
   const outgoing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
-    const connection: LiveSocket = io(config.socket, {
+    const connection: LiveSocket = io(config().socket, {
       withCredentials: true,
       autoConnect: false,
     });
@@ -86,8 +86,19 @@ export function useLive(userId: string, selected: string | null, expire: () => v
     connection.on('stop typing', (id) =>
       setTypingIn((previous) => (previous === id ? null : previous)),
     );
-    connection.connect();
+    function disconnect() {
+      connection.disconnect();
+      offline();
+    }
+    function connect() {
+      connection.connect();
+    }
+    window.addEventListener('offline', disconnect);
+    window.addEventListener('online', connect);
+    if (navigator.onLine) connect();
     return () => {
+      window.removeEventListener('offline', disconnect);
+      window.removeEventListener('online', connect);
       clearTimeout(incoming);
       connection.removeAllListeners();
       connection.disconnect();

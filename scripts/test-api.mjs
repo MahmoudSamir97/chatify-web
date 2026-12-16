@@ -44,18 +44,58 @@ const mongo = await MongoMemoryServer.create();
 const mongoose = require('mongoose');
 await mongoose.connect(mongo.getUri());
 const users = [];
-for (const [i, fullname] of ['Maya Chen', 'Leo Brooks', 'Nora Diaz', 'Amir Khalil'].entries()) {
+for (const [i, fullname] of [
+  'Maya Chen',
+  'Leo Brooks',
+  'Nora Diaz',
+  'Amir Khalil',
+  'June Park',
+  'Sam Rivera',
+  'Aria Bennett',
+  'Oscar Lane',
+].entries()) {
   users.push(
     await createLoggedInUser({
       fullname,
-      username: fullname.split(' ')[0] + 'Studio' + (i + 1),
+      username: fullname.toLowerCase().replace(' ', '') + (i + 1),
       email: 'user' + (i + 1) + '@example.com',
     }),
   );
 }
-for (const peer of users.slice(1)) {
-  await users[0].agent.post('/api/chat').send({ userId: peer.user._id }).expect(201);
+const conversations = [
+  [],
+  ['The new posters look great!'],
+  ['See you at the studio'],
+  ['Coffee tomorrow?'],
+  ['I sent the latest sketches.'],
+  ['That works for me ✨'],
+  ['Thanks for the notes!'],
+];
+for (const [i, peer] of users.slice(1).entries()) {
+  const { body } = await users[0].agent
+    .post('/api/chat')
+    .send({ userId: peer.user._id })
+    .expect(201);
+  const chatId = body.newChatWithPopulated._id;
+  for (const content of conversations[i])
+    await peer.agent.post('/api/message').send({ chatId, content }).expect(201);
+  if (i === 4)
+    await require('./models/messageModel').insertMany(
+      Array.from({ length: 110 }, (_, index) => ({
+        chat: chatId,
+        sender: peer.user._id,
+        content: 'Archive entry ' + index,
+      })),
+    );
 }
+const group = await users[0].agent
+  .post('/api/chat/create-group')
+  .send({ users: users.slice(1, 4).map((p) => p.user._id), groupName: 'Design circle' })
+  .expect(201);
+await users[2].agent
+  .post('/api/message')
+  .send({ chatId: group.body._id, content: 'New moodboard is ready' })
+  .expect(201);
 const server = createServer((req, res) => {
   if (req.url.startsWith('/mail/')) {
     const url = mail.get(req.url.slice(6));

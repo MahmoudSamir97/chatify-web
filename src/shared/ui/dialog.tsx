@@ -1,25 +1,7 @@
-import { type ComponentProps, useState } from 'react';
-import { clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 
-export function Button({ className, type = 'button', ...props }: ComponentProps<'button'>) {
-  return <button type={type} className={twMerge(clsx('btn', className))} {...props} />;
-}
-export function Avatar({ name, photo }: { name: string; photo?: string }) {
-  const [failed, setFailed] = useState<string>();
-  const valid = photo && photo !== failed && /^https:\/\//i.test(photo);
-  return (
-    <span className={'avatar hue' + ((name.codePointAt(0) ?? 0) % 5)} aria-hidden="true">
-      {valid ? (
-        <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setFailed(photo)} />
-      ) : (
-        name.slice(0, 2).toUpperCase()
-      )}
-    </span>
-  );
-}
 export function Modal({
   title,
   close,
@@ -60,11 +42,4 @@ export function Modal({
       </Dialog.Portal>
     </Dialog.Root>
   );
-}
-export function ErrorText({ error }: { error: Error | null }) {
-  return error ? (
-    <p role="alert" className="error">
-      {error.message}
-    </p>
-  ) : null;
 }
