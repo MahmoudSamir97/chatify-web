@@ -5,8 +5,6 @@ import { TiMessages } from 'react-icons/ti';
 import useConversation from '../../zustand/useConversation';
 import dotsIcon from '../../assets/images/icons8-three-dots-50.png';
 import EditGroupModal from '../modals/editGroupModal/EditGroupModal';
-import Lottie from 'react-lottie';
-import animationData from '../../assets/animations/typing.json';
 import { useAuthContext } from '../../context/AuthContext';
 import { useSocketContext } from '../../context/SocketContext';
 import toast from 'react-hot-toast';
@@ -27,14 +25,6 @@ function MessageContainer({ fetchAgain, setFetchAgain }) {
   const { authUser } = useAuthContext();
   const { socket } = useSocketContext();
 
-  const defaultOptions = {
-    loop: true,
-    autoplay: true,
-    animationData: animationData,
-    rendererSettings: {
-      preserveAspectRatio: 'xMidYMid slice',
-    },
-  };
 
   const reciever = selectedConversation?.users.find(
     (user) => user._id !== authUser._id,
@@ -116,7 +106,7 @@ function MessageContainer({ fetchAgain, setFetchAgain }) {
               className=" flex justify-start text-start text-white "
               style={{ marginRight: '33rem' }}
             >
-              <Lottie options={defaultOptions} width={70} />
+              <span role="status">Typing…</span>
             </div>
           ) : null}
           <MessageInput />
