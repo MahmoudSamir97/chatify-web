@@ -75,6 +75,10 @@ test('typing, two tabs, rapid switch, unread, reconnect and isolation', async ({
     await a.context().setOffline(false);
     await expect(log(a).getByText('While offline')).toHaveCount(1);
     await expect(a.getByText('Reconnecting…')).toHaveCount(0);
+    await b
+      .getByRole('textbox', { name: 'Message', exact: true })
+      .pressSequentially('typing again');
+    await expect(a.getByText('Typing…')).toBeVisible();
     await send(a, 'Back online');
     await expect(log(b).getByText('Back online')).toHaveCount(1);
     await b.reload();
@@ -83,7 +87,11 @@ test('typing, two tabs, rapid switch, unread, reconnect and isolation', async ({
     await thread(a, 'Sign out');
     await expect(a.getByRole('button', { name: 'Sign in' })).toBeVisible();
     await expect(b.getByText('Offline', { exact: true })).toBeVisible();
-    await login(a, 3);
+    await a.getByLabel('Email', { exact: true }).fill('user3@example.com');
+    await a.getByLabel('Password', { exact: true }).fill('Password1@');
+    await thread(a, 'Sign in');
+    await expect(a.getByRole('heading', { name: 'Chats' })).toBeVisible();
+    await expect(a.getByRole('button', { name: 'Maya Chen', exact: true })).toBeVisible();
     await expect(a.getByText('Back online')).toHaveCount(0);
     await expect(a.getByRole('button', { name: 'Leo Brooks' })).toHaveCount(0);
   } finally {
@@ -120,9 +128,12 @@ test('group roles, add, remove, leave, rename and delete', async ({ browser }) =
   const a = await browser.newPage(),
     b = await browser.newPage();
   try {
+    await a.route('https://example.invalid/**', (route) => route.abort());
+    await b.route('https://example.invalid/**', (route) => route.abort());
     await login(a, 1);
     await thread(a, 'New group');
     await a.getByLabel('Group name').fill('Book club');
+    await a.getByLabel('Group photo (optional)').setInputFiles('public/chat.png');
     for (const id of [2, 3]) {
       await a.getByLabel('Find people').fill('user' + id + '@example.com');
       await a.locator('.results button').click();
@@ -134,6 +145,13 @@ test('group roles, add, remove, leave, rename and delete', async ({ browser }) =
     await send(b, 'First group message');
     await expect(log(a).getByText('First group message')).toHaveCount(1);
     await thread(a, 'Group details');
+    const updated = a.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/chat/update-image') &&
+        response.request().method() === 'PATCH',
+    );
+    await a.getByLabel('Change group photo').setInputFiles('public/chat.png');
+    expect((await updated).status()).toBe(200);
     await a.getByLabel('Group name').fill('Reading circle');
     await thread(a, 'Rename group');
     await expect(
@@ -187,6 +205,7 @@ test('registration, email confirmation, reset, profile and photo boundaries', as
   await page.getByLabel('Email').fill(mail);
   await page.getByLabel('Password', { exact: true }).fill('Updated1@');
   await thread(page, 'Sign in');
+  await page.route('https://example.invalid/**', (route) => route.abort());
   await thread(page, 'Your profile');
   await page.getByLabel('Bio').fill('Hello, world');
   await page.getByLabel('Change photo').setInputFiles('public/chat.png');
@@ -287,4 +306,26 @@ test('desktop, tablet and phone keep long messages inside the panel', async ({
   } finally {
     await peer.close();
   }
+});
+
+test('cookie expiry ends the session and an idle tab follows logout', async ({
+  page,
+  context,
+}) => {
+  await login(page, 1);
+  const second = await context.newPage();
+  await second.goto('/');
+  await thread(second, 'Leo Brooks');
+  await expect(log(second)).toBeVisible();
+  await thread(page, 'Sign out');
+  await expect(second.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(log(second)).toHaveCount(0);
+  await second.close();
+  await login(page, 1);
+  await thread(page, 'Nora Diaz');
+  await expect(log(page)).toBeVisible();
+  await context.clearCookies();
+  await thread(page, 'Refresh conversations');
+  await expect(page.getByText(/Session ended/)).toBeVisible();
+  await expect(log(page)).toHaveCount(0);
 });
