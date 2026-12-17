@@ -33,7 +33,7 @@ cp .env.example .env.local
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/e796474374f6dca1859fb3e0094118132576183b/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
+Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/95eb83ea706eb968ef4fbf909b3305b2d3b04c2b/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
 
 | Client variable   | Local example               | Purpose                           |
 | ----------------- | --------------------------- | --------------------------------- |
@@ -99,7 +99,7 @@ Run these commands from the frontend checkout after `npm ci`. Use a temporary di
 ```sh
 export CHATIFY_TEST_API="$(mktemp -d)/chatify-api"
 git clone --no-checkout https://github.com/MahmoudSamir97/chatify-api.git "$CHATIFY_TEST_API"
-git -C "$CHATIFY_TEST_API" checkout --detach e796474374f6dca1859fb3e0094118132576183b
+git -C "$CHATIFY_TEST_API" checkout --detach 95eb83ea706eb968ef4fbf909b3305b2d3b04c2b
 npm ci --prefix "$CHATIFY_TEST_API"
 npx playwright install --with-deps chromium
 npm run e2e
