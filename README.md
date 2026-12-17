@@ -1,19 +1,35 @@
 # Chatify Web
 
-Chatify is a responsive messaging client for private conversations and groups. Find someone by username or email, see when they’re online, and exchange messages without refreshing the page.
+[**Try Chatify**](https://chatify-production-27f9daa2.up.railway.app/) · [**Download the 24-second demo**](https://github.com/MahmoudSamir97/chatify-web/raw/refs/heads/main/docs/chatify-demo.mp4) · [Backend](https://github.com/MahmoudSamir97/chatify-api) · [API health](https://chatify-production-27f9daa2.up.railway.app/api/health)
 
+Chatify is a real-time messenger built with React and TypeScript. Start a private conversation, invite teammates to a group and pick up where you left off after a connection drop.
+
+[![Verify web client](https://github.com/MahmoudSamir97/chatify-web/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/MahmoudSamir97/chatify-web/actions/workflows/verify.yml)
 ![React 19](https://img.shields.io/badge/React-19-08798a)
 ![Strict TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Node 26](https://img.shields.io/badge/Node.js-26-417e38)
-[![Backend](https://img.shields.io/badge/API-chatify--api-09695e)](https://github.com/MahmoudSamir97/chatify-api)
 
-[Open the live demo](https://chatify-production-27f9daa2.up.railway.app/) · [API health](https://chatify-production-27f9daa2.up.railway.app/api/health)
+## Demo
 
-![Chatify desktop showing a conversation with June Park and an inbox with group and private chats](docs/desktop.jpg)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/desktop.jpg">
+  <img src="docs/conversation.webp" alt="Maya and Leo exchange messages in real time. Maya opens the Design circle group and checks its members." width="1088">
+</picture>
 
-[Mobile view](docs/mobile.jpg) · [Tablet view](docs/tablet.jpg) · [Architecture](docs/ARCHITECTURE.md) · [API contracts](docs/API-INTEGRATION.md)
+[Desktop](docs/desktop.jpg) · [Tablet](docs/tablet.jpg) · [Mobile](docs/mobile.jpg) · [Architecture](docs/ARCHITECTURE.md) · [API contracts](docs/API-INTEGRATION.md)
 
-The screenshots use local test accounts. On the live demo, create an account and follow the verification link in your inbox. The first page may take a few seconds to load after inactivity. Use sample messages and avoid sharing sensitive information.
+The recording uses two browser sessions and synthetic accounts on a local database. GitHub hosts the [MP4](docs/chatify-demo.mp4), so you can watch the walkthrough even when the live service is asleep.
+
+To try it yourself, [create an account](https://chatify-production-27f9daa2.up.railway.app/signup) and open the verification link in your email. Sign in with a second account in a private window to see a reply arrive without reloading. Use sample messages on the public demo.
+
+## Engineering highlights
+
+| Challenge                            | Implementation                                                                                      | Evidence                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Reconnect without duplicate messages | Rejoin the active room, fetch history and reconcile saved messages by ID within each conversation   | [Two-user browser tests](e2e/chat.spec.ts)      |
+| Keep accounts separate across tabs   | Restore sessions from an HTTP-only cookie, clear user-scoped caches on logout and notify other tabs | [Session tests](src/app/router.test.tsx)        |
+| Keep the client and API compatible   | Validate response shapes at the HTTP boundary and run Chromium against a pinned API checkout        | [Integration harness](scripts/test-api.mjs)     |
+| Make imports predictable             | Organize features with Feature-Sliced Design 2.1 and check slice boundaries and cycles in CI        | [Architecture checks](scripts/architecture.mjs) |
 
 ## What works
 
@@ -109,7 +125,7 @@ npm run e2e
 
 The harness uses ports 4173 and 4174. MongoDB Memory Server downloads a local binary on first use. The suite creates its own database and identities. It exercises real cookies, Express, MongoDB and Socket.IO. Nodemailer and Cloudinary use test replacements at the external boundary. The rejected-send test changes one outgoing chat ID to exercise a real API rejection. Set `PLAYWRIGHT_CHANNEL=chrome` to exercise an installed Chrome browser. Set `CAPTURE_UI=1` to regenerate the screenshots.
 
-Local validation covered **23 Vitest tests and 8 Playwright journeys**. The Vitest run measured 56.20% statements, 48.74% branches, 47.20% functions and 55.40% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. A local run does not establish a remote CI result.
+Local validation covered **23 Vitest tests and 8 Playwright journeys**. The Vitest run measured 56.20% statements, 48.74% branches, 47.20% functions and 55.40% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. The badge above tracks the latest run on `main`.
 
 ## Limitations and next steps
 
