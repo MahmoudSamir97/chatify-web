@@ -6,9 +6,9 @@ export const names = {
     .trim()
     .regex(/^[A-Za-z]{6,}[0-9@#$%^&*]+$/, 'Use at least 6 letters, then digits or @#$%^&*.'),
 };
+export const passwordHint =
+  'Start with a capital letter, add 5 or more letters or digits (1–9), then end with a symbol from @#$%^&*.';
 export const password = z
   .string()
-  .regex(
-    /^[A-Z][A-Za-z1-9]{5,}[@#$%^&*]+$/,
-    'Start with a capital, add at least 5 letters or digits (1–9), then end with @#$%^&*.',
-  );
+  .min(1, 'Enter a password.')
+  .regex(/^[A-Z][A-Za-z1-9]{5,}[@#$%^&*]+$/, passwordHint);

@@ -9,6 +9,7 @@
   --paper: #fff;
   --ground: #f4f8f8;
   --rail: #143939;
+  --danger: #c92535;
   font-family: Inter, 'Segoe UI', Arial, sans-serif;
   font-size: 15px;
   color: var(--ink);
@@ -159,7 +160,7 @@ a:hover,
   background: #035e54;
 }
 .error {
-  color: #b63235;
+  color: var(--danger);
   font-weight: 600;
 }
 .danger {
@@ -328,6 +329,49 @@ a:hover,
 .auth-card .link,
 .auth-card a {
   font-size: 14px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field-control {
+  position: relative;
+  min-width: 0;
+}
+.field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.field .error {
+  line-height: 1.4;
+  font-weight: 500;
+}
+.password-input {
+  padding-inline-end: 52px;
+}
+.password-input::-ms-reveal {
+  display: none;
+}
+.password-toggle {
+  position: absolute;
+  inset-inline-end: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--sub);
+}
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  background: var(--tint);
+  color: var(--accent);
+}
+.auth-card .btn {
+  text-decoration: none;
+  font-size: 1rem;
 }
 .auth-card form a {
   align-self: flex-end;
@@ -754,6 +798,7 @@ a:hover,
     --tint: #244b46;
     --accent: #87e6cb;
     --rail: #10292a;
+    --danger: #ff9098;
   }
   .mine .bubble,
   .btn,
@@ -761,9 +806,6 @@ a:hover,
   .badge {
     background: #086f64;
     color: white;
-  }
-  .error {
-    color: #ffa79b;
   }
   .danger {
     background: #972e34;

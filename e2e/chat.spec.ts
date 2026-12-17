@@ -186,7 +186,7 @@ test('registration, email confirmation, reset, profile and photo boundaries', as
   await page.getByLabel('Username').fill('tester99');
   await page.getByLabel('Email').fill(mail);
   await page.getByLabel('Password', { exact: true }).fill('Password1@');
-  await page.getByLabel('Confirm password').fill('Password1@');
+  await page.getByLabel('Confirm password', { exact: true }).fill('Password1@');
   await thread(page, 'Create account');
   await expect(page.getByText(/Check your inbox/)).toBeVisible();
   const url = async () => (await request.get('http://127.0.0.1:4174/mail/' + mail)).text();
@@ -198,7 +198,7 @@ test('registration, email confirmation, reset, profile and photo boundaries', as
   await expect(page.getByText(/If this email/)).toBeVisible();
   await page.goto(await url());
   await page.getByLabel('New password', { exact: true }).fill('Updated1@');
-  await page.getByLabel('Confirm new password').fill('Updated1@');
+  await page.getByLabel('Confirm new password', { exact: true }).fill('Updated1@');
   await thread(page, 'Update password');
   await expect(page.getByText(/password was updated/)).toBeVisible();
   await page.getByText('Back to sign in').click();

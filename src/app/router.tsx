@@ -120,6 +120,7 @@ export function Router() {
       <Route path="/auth/:id/verify/:token" element={<Verify />} />
       <Route path="/forget-password" element={<Forgot />} />
       <Route path="/auth/reset-password/:id/:token" element={<Reset />} />
+      <Route path="/auth/reset-password/*" element={<Reset />} />
       <Route
         path="/login"
         element={

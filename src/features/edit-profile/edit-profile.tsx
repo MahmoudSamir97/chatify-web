@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Avatar, Button, ErrorText, Modal, PhotoInput } from '@/shared/ui';
+import { Avatar, Button, ErrorText, Modal, PhotoInput, Field } from '@/shared/ui';
 import { type Account, names, updateAccount, updatePhoto } from '@/entities/session';
 
 const fields = z.object({ ...names, phoneNumber: z.string(), bio: z.string() });
@@ -57,17 +57,19 @@ export function EditProfile({
         </button>
       )}
       <ErrorText error={image.error} />
-      <form className="stack" onSubmit={handleSubmit((data) => update.mutate(data))}>
-        <label>
-          Full name
-          <input {...register('fullname')} required />
-          {errors.fullname?.message}
-        </label>
-        <label>
-          Username
-          <input {...register('username')} required />
-          {errors.username?.message}
-        </label>
+      <form noValidate className="stack" onSubmit={handleSubmit((data) => update.mutate(data))}>
+        <Field
+          label="Full name"
+          required
+          {...register('fullname')}
+          error={errors.fullname?.message}
+        />
+        <Field
+          label="Username"
+          required
+          {...register('username')}
+          error={errors.username?.message}
+        />
         <label>
           Phone number
           <input type="tel" {...register('phoneNumber')} />

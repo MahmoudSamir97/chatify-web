@@ -29,7 +29,7 @@ export const session = queryOptions({
 export const signIn = async (data: { email: string; password: string }) =>
   (await request(response, { method: 'post', url: '/auth/login', data })).user;
 export const signOut = () => request(notice, { method: 'post', url: '/auth/logout' });
-export { names, password } from './validation';
+export { names, password, passwordHint } from './validation';
 export async function updateAccount(
   data: Pick<Account, 'fullname' | 'username' | 'bio' | 'phoneNumber'>,
 ) {

@@ -2,19 +2,25 @@ import { notice, request } from '@/shared/http';
 import { names, password } from '@/entities/session';
 import { z } from 'zod';
 
+const email = z.string().trim().pipe(z.email('Enter a valid email address.'));
+export const credentials = z.object({
+  email,
+  password: z.string().min(1, 'Enter your password.'),
+});
+const confirmation = z.string().min(1, 'Confirm your password.');
 export const registration = z
-  .object({ ...names, email: z.email(), password, confirmPassword: z.string() })
+  .object({ ...names, email, password, confirmPassword: confirmation })
   .refine((v) => v.password === v.confirmPassword, {
     message: 'Passwords do not match.',
     path: ['confirmPassword'],
   });
 export const resetForm = z
-  .object({ newPassword: password, confirmNewPassword: z.string() })
+  .object({ newPassword: password, confirmNewPassword: confirmation })
   .refine((v) => v.newPassword === v.confirmNewPassword, {
     message: 'Passwords do not match.',
     path: ['confirmNewPassword'],
   });
-export const recovery = z.object({ email: z.email() });
+export const recovery = z.object({ email });
 export const signup = (data: z.infer<typeof registration>) =>
   request(notice, { method: 'post', url: '/auth/signup', data });
 export const recover = (data: z.infer<typeof recovery>) =>
