@@ -51,7 +51,7 @@ cp .env.example .env.local
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/a6a3cefea903930fb728738d96ff217019d9e589/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
+Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/66605e8588e868a0e485f01a2e9c176830a1593a/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
 
 | Client variable   | Local example               | Purpose                           |
 | ----------------- | --------------------------- | --------------------------------- |
@@ -117,7 +117,7 @@ Run these commands from the frontend checkout after `npm ci`. Use a temporary di
 ```sh
 export CHATIFY_TEST_API="$(mktemp -d)/chatify-api"
 git clone --no-checkout https://github.com/MahmoudSamir97/chatify-api.git "$CHATIFY_TEST_API"
-git -C "$CHATIFY_TEST_API" checkout --detach a6a3cefea903930fb728738d96ff217019d9e589
+git -C "$CHATIFY_TEST_API" checkout --detach 66605e8588e868a0e485f01a2e9c176830a1593a
 npm ci --prefix "$CHATIFY_TEST_API"
 npx playwright install --with-deps chromium
 npm run e2e
@@ -125,7 +125,7 @@ npm run e2e
 
 The harness uses ports 4173 and 4174. MongoDB Memory Server downloads a local binary on first use. The suite creates its own database and identities. It exercises real cookies, Express, MongoDB and Socket.IO. Nodemailer and Cloudinary use test replacements at the external boundary. The rejected-send test changes one outgoing chat ID to exercise a real API rejection. Set `PLAYWRIGHT_CHANNEL=chrome` to exercise an installed Chrome browser. Set `CAPTURE_UI=1` to regenerate the screenshots.
 
-Local validation covered **23 Vitest tests and 8 Playwright journeys**. The Vitest run measured 56.20% statements, 48.74% branches, 47.20% functions and 55.40% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. The badge above tracks the latest run on `main`.
+Local validation covered **25 Vitest tests and 10 Playwright journeys**. The Vitest run measured 55.22% statements, 48.55% branches, 46.37% functions and 54.92% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. The badge above tracks the latest run on `main`.
 
 ## Limitations and next steps
 

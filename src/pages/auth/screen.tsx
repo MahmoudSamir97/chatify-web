@@ -28,7 +28,11 @@ export function Screen({ title, children }: { title: string; children: ReactNode
           </div>
           <h1>{title}</h1>
           {children}
-          {title !== 'Welcome back' && <Link to="/login">Back to sign in</Link>}
+          {title !== 'Welcome back' && (
+            <Link to="/login" replace>
+              Back to sign in
+            </Link>
+          )}
         </div>
       </section>
     </main>

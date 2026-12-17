@@ -47,7 +47,10 @@ export function useLive(userId: string, selected: string | null, expire: () => v
       void client.invalidateQueries({ queryKey: chats(userId).queryKey });
       void client.invalidateQueries({ queryKey: ['messages', userId] });
     });
-    connection.on('disconnect', offline);
+    connection.on('disconnect', (reason) => {
+      offline();
+      if (reason === 'io server disconnect') expire();
+    });
     connection.on('connect_error', (err) => {
       offline();
       if (err.message === 'Unauthorized') expire();

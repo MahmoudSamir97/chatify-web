@@ -59,7 +59,11 @@ export function PhotoInput({
           onFile(file);
         }}
       />
-      {error && <span role="alert">{error}</span>}
+      {error && (
+        <span role="alert" className="error">
+          {error}
+        </span>
+      )}
     </label>
   );
 }

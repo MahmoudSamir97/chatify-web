@@ -1,16 +1,16 @@
 # API integration
 
-[Back to Chatify](../README.md) · [Pinned backend source](https://github.com/MahmoudSamir97/chatify-api/tree/a6a3cefea903930fb728738d96ff217019d9e589)
+[Back to Chatify](../README.md) · [Pinned backend source](https://github.com/MahmoudSamir97/chatify-api/tree/66605e8588e868a0e485f01a2e9c176830a1593a)
 
 ## Origins and session
 
 Axios uses `VITE_API_URL` with credentials. Socket.IO uses `VITE_SOCKET_URL` with credentials. The API accepts explicit origins from `CLIENT_URL` and uses `BASE_URL` to construct browser links. In local testing both hosts are localhost. The HTTP-only `token` cookie uses SameSite Lax locally and SameSite None with Secure in production. Cross-site deployment remains subject to browser cookie policies.
 
-The server validates membership on message reads and writes and when joining a typing room. A missing or expired session produces a protected 401. Login and reset failures stay on their forms. Errors can carry `message` or an `errors` array of field failures. The HTTP layer validates responses with Zod and propagates query cancellation. Only transient reads retry, at most once.
+The server validates membership on message reads and writes and when joining a typing room. A missing or expired session produces a protected 401. Login and validation failures stay on their forms. An invalid, expired or previously used password reset link offers a fresh request. The API consumes the latest link once within ten minutes, rejects previous sessions and disconnects the account’s open sockets. The client returns to sign-in after a server disconnect. See [recovery browser tests](../e2e/auth.spec.ts), [validation in light mode](auth-login.png) and [reset in dark mode](auth-reset.png). Errors can carry `message` or an `errors` array of field failures. The HTTP layer validates responses with Zod and propagates query cancellation. Only transient reads retry, at most once.
 
 ## Flow map
 
-All routes below are relative to `/api`. The browser tests live in [chat.spec.ts](../e2e/chat.spec.ts). The server’s [auth, chat and socket suites](https://github.com/MahmoudSamir97/chatify-api/tree/a6a3cefea903930fb728738d96ff217019d9e589/tests) exercise server rules separately.
+All routes below are relative to `/api`. The browser tests live in [chat.spec.ts](../e2e/chat.spec.ts). The server’s [auth, chat and socket suites](https://github.com/MahmoudSamir97/chatify-api/tree/66605e8588e868a0e485f01a2e9c176830a1593a/tests) exercise server rules separately.
 
 | Original entry point               | Method, path and fields                                                                                                        | Expected result and local evidence                                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +44,7 @@ Set the following values on the API host. The browser only needs the public API 
 | Server variable                            | Purpose                                                                                                                                                                                                                             |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BASE_URL`                                 | Public frontend origin used in verification and recovery links                                                                                                                                                                      |
-| `GOOGLE_MAIL_URL`, `GOOGLE_MAIL_KEY`       | Optional HTTPS delivery from a dedicated project account via [Google Apps Script](https://github.com/MahmoudSamir97/chatify-api/tree/a6a3cefea903930fb728738d96ff217019d9e589/integrations/google-mail). Leave both empty for SMTP. |
+| `GOOGLE_MAIL_URL`, `GOOGLE_MAIL_KEY`       | Optional HTTPS delivery from a dedicated project account via [Google Apps Script](https://github.com/MahmoudSamir97/chatify-api/tree/66605e8588e868a0e485f01a2e9c176830a1593a/integrations/google-mail). Leave both empty for SMTP. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE` | SMTP relay configuration when using an explicit host                                                                                                                                                                                |
 | `EMAIL_USER`, `EMAIL_PASSWORD`             | SMTP login and SMTP key issued by the relay                                                                                                                                                                                         |
 | `EMAIL_FROM`                               | Verified sender address. If omitted, the server uses the SMTP login.                                                                                                                                                                |
@@ -53,4 +53,4 @@ A successful signup means the API created an account. It sends the email asynchr
 
 ## Verification boundary
 
-The disposable server is pinned to `a6a3cefea903930fb728738d96ff217019d9e589`. The harness starts MongoDB Memory Server with its own URI and discards the database at shutdown. It clears the Google relay settings and replaces Nodemailer delivery and Cloudinary upload and deletion in the test process. The browser still exercises request parsing, password hashing, verification links, authorization, image processing and socket delivery. Test-only mail capture is implemented by the local harness and is never called from application code.
+The disposable server is pinned to `66605e8588e868a0e485f01a2e9c176830a1593a`. The harness starts MongoDB Memory Server with its own URI and discards the database at shutdown. It clears the Google relay settings and replaces Nodemailer delivery and Cloudinary upload and deletion in the test process. The browser still exercises request parsing, password hashing, verification links, authorization, image processing and socket delivery. Test-only mail capture is implemented by the local harness and is never called from application code.
