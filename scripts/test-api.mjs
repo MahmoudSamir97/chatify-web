@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
-const sha = '20f033e8159d902c510f1055ca4cab9e71207efa';
+const sha = 'e796474374f6dca1859fb3e0094118132576183b';
 const location = process.env.CHATIFY_TEST_API;
 if (!location)
   throw new Error('Set CHATIFY_TEST_API to the disposable API checkout. See README.');

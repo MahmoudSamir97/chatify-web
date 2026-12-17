@@ -39,7 +39,7 @@ jobs:
           CHATIFY_TEST_API: ${{ runner.temp }}/chatify-api
         run: |
           git clone --no-checkout https://github.com/MahmoudSamir97/chatify-api.git "$CHATIFY_TEST_API"
-          git -C "$CHATIFY_TEST_API" checkout --detach 20f033e8159d902c510f1055ca4cab9e71207efa
+          git -C "$CHATIFY_TEST_API" checkout --detach e796474374f6dca1859fb3e0094118132576183b
           npm ci --prefix "$CHATIFY_TEST_API"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
