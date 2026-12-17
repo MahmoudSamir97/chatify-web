@@ -1,17 +1,35 @@
 # Chatify Web
 
-Chatify is a responsive messaging client for private conversations and groups. Find someone by username or email, see when they’re online, and exchange messages without refreshing the page.
+[**Try Chatify**](https://chatify-production-27f9daa2.up.railway.app/) · [**Download the 24-second demo**](https://github.com/MahmoudSamir97/chatify-web/raw/refs/heads/main/docs/chatify-demo.mp4) · [Backend](https://github.com/MahmoudSamir97/chatify-api) · [API health](https://chatify-production-27f9daa2.up.railway.app/api/health)
 
+Chatify is a real-time messenger built with React and TypeScript. Start a private conversation, invite teammates to a group and pick up where you left off after a connection drop.
+
+[![Verify web client](https://github.com/MahmoudSamir97/chatify-web/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/MahmoudSamir97/chatify-web/actions/workflows/verify.yml)
 ![React 19](https://img.shields.io/badge/React-19-08798a)
 ![Strict TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Node 26](https://img.shields.io/badge/Node.js-26-417e38)
-[![Backend](https://img.shields.io/badge/API-chatify--api-09695e)](https://github.com/MahmoudSamir97/chatify-api)
 
-![Chatify desktop showing a conversation with June Park and an inbox with group and private chats](docs/desktop.jpg)
+## Demo
 
-[Mobile view](docs/mobile.jpg) · [Tablet view](docs/tablet.jpg) · [Architecture](docs/ARCHITECTURE.md) · [API contracts](docs/API-INTEGRATION.md)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/desktop.jpg">
+  <img src="docs/conversation.webp" alt="Maya and Leo exchange messages in real time. Maya opens the Design circle group and checks its members." width="1088">
+</picture>
 
-The screenshots show the running client with synthetic accounts and a local database. The old Render app is retired. There is no verified public demo of this revision.
+[Desktop](docs/desktop.jpg) · [Tablet](docs/tablet.jpg) · [Mobile](docs/mobile.jpg) · [Architecture](docs/ARCHITECTURE.md) · [API contracts](docs/API-INTEGRATION.md)
+
+The recording uses two browser sessions and synthetic accounts on a local database. GitHub hosts the [MP4](docs/chatify-demo.mp4), so you can watch the walkthrough even when the live service is asleep.
+
+To try it yourself, [create an account](https://chatify-production-27f9daa2.up.railway.app/signup) and open the verification link in your email. Sign in with a second account in a private window to see a reply arrive without reloading. Use sample messages on the public demo.
+
+## Engineering highlights
+
+| Challenge                            | Implementation                                                                                      | Evidence                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Reconnect without duplicate messages | Rejoin the active room, fetch history and reconcile saved messages by ID within each conversation   | [Two-user browser tests](e2e/chat.spec.ts)      |
+| Keep accounts separate across tabs   | Restore sessions from an HTTP-only cookie, clear user-scoped caches on logout and notify other tabs | [Session tests](src/app/router.test.tsx)        |
+| Keep the client and API compatible   | Validate response shapes at the HTTP boundary and run Chromium against a pinned API checkout        | [Integration harness](scripts/test-api.mjs)     |
+| Make imports predictable             | Organize features with Feature-Sliced Design 2.1 and check slice boundaries and cycles in CI        | [Architecture checks](scripts/architecture.mjs) |
 
 ## What works
 
@@ -33,7 +51,7 @@ cp .env.example .env.local
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/20f033e8159d902c510f1055ca4cab9e71207efa/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
+Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/a6a3cefea903930fb728738d96ff217019d9e589/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
 
 | Client variable   | Local example               | Purpose                           |
 | ----------------- | --------------------------- | --------------------------------- |
@@ -99,7 +117,7 @@ Run these commands from the frontend checkout after `npm ci`. Use a temporary di
 ```sh
 export CHATIFY_TEST_API="$(mktemp -d)/chatify-api"
 git clone --no-checkout https://github.com/MahmoudSamir97/chatify-api.git "$CHATIFY_TEST_API"
-git -C "$CHATIFY_TEST_API" checkout --detach 20f033e8159d902c510f1055ca4cab9e71207efa
+git -C "$CHATIFY_TEST_API" checkout --detach a6a3cefea903930fb728738d96ff217019d9e589
 npm ci --prefix "$CHATIFY_TEST_API"
 npx playwright install --with-deps chromium
 npm run e2e
@@ -107,11 +125,11 @@ npm run e2e
 
 The harness uses ports 4173 and 4174. MongoDB Memory Server downloads a local binary on first use. The suite creates its own database and identities. It exercises real cookies, Express, MongoDB and Socket.IO. Nodemailer and Cloudinary use test replacements at the external boundary. The rejected-send test changes one outgoing chat ID to exercise a real API rejection. Set `PLAYWRIGHT_CHANNEL=chrome` to exercise an installed Chrome browser. Set `CAPTURE_UI=1` to regenerate the screenshots.
 
-Local validation covered **23 Vitest tests and 8 Playwright journeys**. The Vitest run measured 56.20% statements, 48.74% branches, 47.20% functions and 55.40% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. A local run does not establish a remote CI result.
+Local validation covered **23 Vitest tests and 8 Playwright journeys**. The Vitest run measured 56.20% statements, 48.74% branches, 47.20% functions and 55.40% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. The badge above tracks the latest run on `main`.
 
 ## Limitations and next steps
 
 - Unread counts reset with the workspace. The API has no durable read markers, recipient acknowledgments or membership events. The list refreshes on focus, reconnect and periodically, and can be refreshed manually.
 - History is fetched in full. The interface initially shows the most recent 60 messages and reveals earlier entries on demand. A server cursor would reduce transfer size for large conversations.
-- Production cross-site cookies, real SMTP delivery and Cloudinary storage still need environment-specific verification. No deployment is included. For static hosting, use the repository root, build with `npm run build`, serve `dist/` and rewrite browser routes to `index.html`.
+- The Railway demo serves the web client, API and Socket.IO from one HTTPS origin. MongoDB runs on the private network. The demo can pause when it reaches its free usage limit. A separate static host would need an `index.html` fallback for browser routes and a browser-compatible cookie configuration.
 - Further work includes testing additional browser engines, reducing the initial JavaScript chunk and coordinating persistent unread state with the API.

@@ -1,6 +1,6 @@
 # API integration
 
-[Back to Chatify](../README.md) · [Pinned backend source](https://github.com/MahmoudSamir97/chatify-api/tree/20f033e8159d902c510f1055ca4cab9e71207efa)
+[Back to Chatify](../README.md) · [Pinned backend source](https://github.com/MahmoudSamir97/chatify-api/tree/a6a3cefea903930fb728738d96ff217019d9e589)
 
 ## Origins and session
 
@@ -10,7 +10,7 @@ The server validates membership on message reads and writes and when joining a t
 
 ## Flow map
 
-All routes below are relative to `/api`. The browser tests live in [chat.spec.ts](../e2e/chat.spec.ts). The server’s [auth, chat and socket suites](https://github.com/MahmoudSamir97/chatify-api/tree/20f033e8159d902c510f1055ca4cab9e71207efa/tests) exercise server rules separately.
+All routes below are relative to `/api`. The browser tests live in [chat.spec.ts](../e2e/chat.spec.ts). The server’s [auth, chat and socket suites](https://github.com/MahmoudSamir97/chatify-api/tree/a6a3cefea903930fb728738d96ff217019d9e589/tests) exercise server rules separately.
 
 | Original entry point               | Method, path and fields                                                                                                        | Expected result and local evidence                                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -37,6 +37,20 @@ All routes below are relative to `/api`. The browser tests live in [chat.spec.ts
 
 Socket authentication uses the cookie during the handshake. The server joins the personal room automatically. The old userId query, setup event and client-side newMessage relay are obsolete. The API excludes the sender’s entire user ID from delivery, so a second sender tab refreshes through HTTP. The API has no room-leave event. The client ignores typing outside the current chat and clears stale typing indicators locally.
 
+## Transactional mail
+
+Set the following values on the API host. The browser only needs the public API and socket URLs.
+
+| Server variable                            | Purpose                                                                                                                                                                                                                             |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BASE_URL`                                 | Public frontend origin used in verification and recovery links                                                                                                                                                                      |
+| `GOOGLE_MAIL_URL`, `GOOGLE_MAIL_KEY`       | Optional HTTPS delivery from a dedicated project account via [Google Apps Script](https://github.com/MahmoudSamir97/chatify-api/tree/a6a3cefea903930fb728738d96ff217019d9e589/integrations/google-mail). Leave both empty for SMTP. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE` | SMTP relay configuration when using an explicit host                                                                                                                                                                                |
+| `EMAIL_USER`, `EMAIL_PASSWORD`             | SMTP login and SMTP key issued by the relay                                                                                                                                                                                         |
+| `EMAIL_FROM`                               | Verified sender address. If omitted, the server uses the SMTP login.                                                                                                                                                                |
+
+A successful signup means the API created an account. It sends the email asynchronously. If the message is missing, check the API send error and provider delivery log before requesting another signup. The current API has no resend endpoint. Resetting a password replaces existing tokens and does not verify an account.
+
 ## Verification boundary
 
-The disposable server is pinned to `20f033e8159d902c510f1055ca4cab9e71207efa`. The harness starts MongoDB Memory Server with its own URI and discards the database at shutdown. It replaces Nodemailer delivery and Cloudinary upload and deletion in the test process. The browser still exercises request parsing, password hashing, verification links, authorization, image processing and socket delivery. Test-only mail capture is implemented by the local harness and is never called from application code.
+The disposable server is pinned to `a6a3cefea903930fb728738d96ff217019d9e589`. The harness starts MongoDB Memory Server with its own URI and discards the database at shutdown. It clears the Google relay settings and replaces Nodemailer delivery and Cloudinary upload and deletion in the test process. The browser still exercises request parsing, password hashing, verification links, authorization, image processing and socket delivery. Test-only mail capture is implemented by the local harness and is never called from application code.

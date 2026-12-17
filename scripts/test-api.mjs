@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
-const sha = '20f033e8159d902c510f1055ca4cab9e71207efa';
+const sha = 'a6a3cefea903930fb728738d96ff217019d9e589';
 const location = process.env.CHATIFY_TEST_API;
 if (!location)
   throw new Error('Set CHATIFY_TEST_API to the disposable API checkout. See README.');
@@ -22,6 +22,9 @@ Object.assign(process.env, {
   BCRYPT_SALT: '4',
   JWT_SECRET: randomBytes(32).toString('hex'),
 });
+// Always capture mail locally even when the shell has a live relay configured.
+delete process.env.GOOGLE_MAIL_URL;
+delete process.env.GOOGLE_MAIL_KEY;
 delete process.env.TEST_DATABASE_URL;
 delete process.env.DATABASE_URL;
 const mail = new Map();
