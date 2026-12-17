@@ -7,11 +7,13 @@ Chatify is a responsive messaging client for private conversations and groups. F
 ![Node 26](https://img.shields.io/badge/Node.js-26-417e38)
 [![Backend](https://img.shields.io/badge/API-chatify--api-09695e)](https://github.com/MahmoudSamir97/chatify-api)
 
+[Open the live demo](https://chatify-production-27f9daa2.up.railway.app/) · [API health](https://chatify-production-27f9daa2.up.railway.app/api/health)
+
 ![Chatify desktop showing a conversation with June Park and an inbox with group and private chats](docs/desktop.jpg)
 
 [Mobile view](docs/mobile.jpg) · [Tablet view](docs/tablet.jpg) · [Architecture](docs/ARCHITECTURE.md) · [API contracts](docs/API-INTEGRATION.md)
 
-The screenshots show the running client with synthetic accounts and a local database. The old Render app is retired. There is no verified public demo of this revision.
+The screenshots use local test accounts. On the live demo, create an account and follow the verification link in your inbox. The first page may take a few seconds to load after inactivity. Use sample messages and avoid sharing sensitive information.
 
 ## What works
 
@@ -33,7 +35,7 @@ cp .env.example .env.local
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/95eb83ea706eb968ef4fbf909b3305b2d3b04c2b/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
+Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/a6a3cefea903930fb728738d96ff217019d9e589/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
 
 | Client variable   | Local example               | Purpose                           |
 | ----------------- | --------------------------- | --------------------------------- |
@@ -99,7 +101,7 @@ Run these commands from the frontend checkout after `npm ci`. Use a temporary di
 ```sh
 export CHATIFY_TEST_API="$(mktemp -d)/chatify-api"
 git clone --no-checkout https://github.com/MahmoudSamir97/chatify-api.git "$CHATIFY_TEST_API"
-git -C "$CHATIFY_TEST_API" checkout --detach 95eb83ea706eb968ef4fbf909b3305b2d3b04c2b
+git -C "$CHATIFY_TEST_API" checkout --detach a6a3cefea903930fb728738d96ff217019d9e589
 npm ci --prefix "$CHATIFY_TEST_API"
 npx playwright install --with-deps chromium
 npm run e2e
@@ -113,5 +115,5 @@ Local validation covered **23 Vitest tests and 8 Playwright journeys**. The Vite
 
 - Unread counts reset with the workspace. The API has no durable read markers, recipient acknowledgments or membership events. The list refreshes on focus, reconnect and periodically, and can be refreshed manually.
 - History is fetched in full. The interface initially shows the most recent 60 messages and reveals earlier entries on demand. A server cursor would reduce transfer size for large conversations.
-- Production cross-site cookies, real SMTP delivery and Cloudinary storage still need environment-specific verification. No deployment is included. For static hosting, use the repository root, build with `npm run build`, serve `dist/` and rewrite browser routes to `index.html`.
+- The Railway demo serves the web client, API and Socket.IO from one HTTPS origin. MongoDB runs on the private network. The demo can pause when it reaches its free usage limit. A separate static host would need an `index.html` fallback for browser routes and a browser-compatible cookie configuration.
 - Further work includes testing additional browser engines, reducing the initial JavaScript chunk and coordinating persistent unread state with the API.

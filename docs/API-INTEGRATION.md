@@ -1,6 +1,6 @@
 # API integration
 
-[Back to Chatify](../README.md) · [Pinned backend source](https://github.com/MahmoudSamir97/chatify-api/tree/95eb83ea706eb968ef4fbf909b3305b2d3b04c2b)
+[Back to Chatify](../README.md) · [Pinned backend source](https://github.com/MahmoudSamir97/chatify-api/tree/a6a3cefea903930fb728738d96ff217019d9e589)
 
 ## Origins and session
 
@@ -10,7 +10,7 @@ The server validates membership on message reads and writes and when joining a t
 
 ## Flow map
 
-All routes below are relative to `/api`. The browser tests live in [chat.spec.ts](../e2e/chat.spec.ts). The server’s [auth, chat and socket suites](https://github.com/MahmoudSamir97/chatify-api/tree/95eb83ea706eb968ef4fbf909b3305b2d3b04c2b/tests) exercise server rules separately.
+All routes below are relative to `/api`. The browser tests live in [chat.spec.ts](../e2e/chat.spec.ts). The server’s [auth, chat and socket suites](https://github.com/MahmoudSamir97/chatify-api/tree/a6a3cefea903930fb728738d96ff217019d9e589/tests) exercise server rules separately.
 
 | Original entry point               | Method, path and fields                                                                                                        | Expected result and local evidence                                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +44,7 @@ Set the following values on the API host. The browser only needs the public API 
 | Server variable                            | Purpose                                                                                                                                                                                                                             |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BASE_URL`                                 | Public frontend origin used in verification and recovery links                                                                                                                                                                      |
-| `GOOGLE_MAIL_URL`, `GOOGLE_MAIL_KEY`       | Optional HTTPS delivery from a dedicated project account via [Google Apps Script](https://github.com/MahmoudSamir97/chatify-api/tree/95eb83ea706eb968ef4fbf909b3305b2d3b04c2b/integrations/google-mail). Leave both empty for SMTP. |
+| `GOOGLE_MAIL_URL`, `GOOGLE_MAIL_KEY`       | Optional HTTPS delivery from a dedicated project account via [Google Apps Script](https://github.com/MahmoudSamir97/chatify-api/tree/a6a3cefea903930fb728738d96ff217019d9e589/integrations/google-mail). Leave both empty for SMTP. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE` | SMTP relay configuration when using an explicit host                                                                                                                                                                                |
 | `EMAIL_USER`, `EMAIL_PASSWORD`             | SMTP login and SMTP key issued by the relay                                                                                                                                                                                         |
 | `EMAIL_FROM`                               | Verified sender address. If omitted, the server uses the SMTP login.                                                                                                                                                                |
@@ -53,4 +53,4 @@ A successful signup means the API created an account. It sends the email asynchr
 
 ## Verification boundary
 
-The disposable server is pinned to `95eb83ea706eb968ef4fbf909b3305b2d3b04c2b`. The harness starts MongoDB Memory Server with its own URI and discards the database at shutdown. It clears the Google relay settings and replaces Nodemailer delivery and Cloudinary upload and deletion in the test process. The browser still exercises request parsing, password hashing, verification links, authorization, image processing and socket delivery. Test-only mail capture is implemented by the local harness and is never called from application code.
+The disposable server is pinned to `a6a3cefea903930fb728738d96ff217019d9e589`. The harness starts MongoDB Memory Server with its own URI and discards the database at shutdown. It clears the Google relay settings and replaces Nodemailer delivery and Cloudinary upload and deletion in the test process. The browser still exercises request parsing, password hashing, verification links, authorization, image processing and socket delivery. Test-only mail capture is implemented by the local harness and is never called from application code.
