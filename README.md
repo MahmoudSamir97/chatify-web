@@ -34,8 +34,9 @@ To try it yourself, [create an account](https://chatify-production-27f9daa2.up.r
 ## What works
 
 - Create an account, verify an email address, recover a password and edit profile details or a photo.
+- Follow each outgoing message from **Sent** to **Delivered** to **Read**. Select its status to see [individual delivery and read times](docs/message-status.png), including partial progress in a group.
 - Search by username or email, start a private chat and filter the inbox by unread or group conversations.
-- Exchange messages, use emoji and see presence and typing indicators. Background messages update session-local unread counts. Notification sounds can be muted.
+- Exchange messages, use emoji and see presence and typing indicators. Unread counts follow your account across tabs, devices and sign-ins. Notification sounds can be muted.
 - Create a group with at least two other people. Members can rename it and change its image. Administrators can add or remove people and delete the group. Other members can leave.
 - Reconnect after network loss and restore history. A failed send leaves the draft available. Read earlier messages without being scrolled to the end.
 - Navigate a single conversation on a phone or keep the inbox visible on a larger screen. The theme follows the system color preference.
@@ -51,7 +52,7 @@ cp .env.example .env.local
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/66605e8588e868a0e485f01a2e9c176830a1593a/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
+Open [localhost:5173](http://localhost:5173). The client needs a separate running [chatify-api server](https://github.com/MahmoudSamir97/chatify-api/blob/d02e85316edeb89c51ccea1a749403091518052a/README.md#-getting-started). Use a local development database. Set the server’s `CLIENT_URL` and `BASE_URL` to `http://localhost:5173`. The API requires `DATABASE_URL` and `JWT_SECRET` on the server. Configure its email service to register real accounts and Cloudinary to upload photos. For a test run with no external accounts, use the browser suite below.
 
 | Client variable   | Local example               | Purpose                           |
 | ----------------- | --------------------------- | --------------------------------- |
@@ -64,7 +65,7 @@ Use the same hostname for both services locally. Use HTTPS for remote origins. B
 
 The original ITI project paired a JavaScript Create React App client with an Express server. The annotated tag `v1.0.0-legacy` and branch `legacy/iti-version` preserve that application. The frontend now builds from the Git root. The migration kept the original routes, chat interactions, app icon and notification sound.
 
-Vite bundles React and strict TypeScript. React Router owns navigation. Forms use React Hook Form and Zod to match the server’s rules. Axios sends credentialed requests. TanStack Query owns server records, while Zustand keeps the selected ID, unread counters and sound preference. React owns drafts and dialogs. Tailwind utilities, CSS theme variables and local Radix-based controls provide a single UI system.
+Vite bundles React and strict TypeScript. React Router owns navigation. Forms use React Hook Form and Zod to match the server’s rules. Axios sends credentialed requests. TanStack Query owns server records, while Zustand keeps the selected ID and sound preference. React owns drafts and dialogs. Tailwind utilities, CSS theme variables and local Radix-based controls provide a single UI system.
 
 ```mermaid
 flowchart TD
@@ -87,12 +88,18 @@ sequenceDiagram
   participant API as chatify-api
   participant DB as MongoDB
   participant B as Recipient
-  A->>API: POST /api/message with chatId and content
+  A->>API: POST /api/message with chatId, content and clientId
   API->>API: Check cookie and membership
   API->>DB: Persist message and update latestMessage
   DB-->>API: Saved message
   API-->>B: message received
   API-->>A: 201 newMessage
+  B->>API: Acknowledge delivery after receiving the message
+  API-->>A: message receipts
+  B->>API: Acknowledge read after the message is visible
+  API->>DB: Save first receipt timestamps per recipient
+  API-->>A: message receipts
+  API-->>B: Sync other tabs and refresh unread counts
   Note over A,B: Merge by message ID within the correct chat
   B->>API: GET /api/message/:chatId after reconnect
   API-->>B: Chronological history
@@ -117,19 +124,19 @@ Run these commands from the frontend checkout after `npm ci`. Use a temporary di
 ```sh
 export CHATIFY_TEST_API="$(mktemp -d)/chatify-api"
 git clone --no-checkout https://github.com/MahmoudSamir97/chatify-api.git "$CHATIFY_TEST_API"
-git -C "$CHATIFY_TEST_API" checkout --detach 66605e8588e868a0e485f01a2e9c176830a1593a
+git -C "$CHATIFY_TEST_API" checkout --detach d02e85316edeb89c51ccea1a749403091518052a
 npm ci --prefix "$CHATIFY_TEST_API"
 npx playwright install --with-deps chromium
 npm run e2e
 ```
 
-The harness uses ports 4173 and 4174. MongoDB Memory Server downloads a local binary on first use. The suite creates its own database and identities. It exercises real cookies, Express, MongoDB and Socket.IO. Nodemailer and Cloudinary use test replacements at the external boundary. The rejected-send test changes one outgoing chat ID to exercise a real API rejection. Set `PLAYWRIGHT_CHANNEL=chrome` to exercise an installed Chrome browser. Set `CAPTURE_UI=1` to regenerate the screenshots.
+The harness uses ports 4173 and 4174. MongoDB Memory Server downloads a local binary on first use. The suite creates its own database and identities. It exercises real cookies, Express, MongoDB and Socket.IO. Nodemailer and Cloudinary use test replacements at the external boundary. The rejected-send test changes one outgoing chat ID to exercise a real API rejection. Set `PLAYWRIGHT_CHANNEL=chrome` to exercise an installed Chrome browser. Set `CAPTURE_UI=1` for layout screenshots and `CAPTURE_RECEIPTS=1` for the group receipt dialog.
 
-Local validation covered **25 Vitest tests and 10 Playwright journeys**. The Vitest run measured 55.22% statements, 48.55% branches, 46.37% functions and 54.92% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. The badge above tracks the latest run on `main`.
+Local validation covered **31 Vitest tests and 12 Playwright journeys**. The Vitest run measured 61.45% statements, 51.06% branches, 49.41% functions and 61.94% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. The badge above tracks the latest run on `main`.
 
 ## Limitations and next steps
 
-- Unread counts reset with the workspace. The API has no durable read markers, recipient acknowledgments or membership events. The list refreshes on focus, reconnect and periodically, and can be refreshed manually.
+- Tracking starts with new messages. Earlier history stays available without guessed delivery or read times. The API has no membership events. The list refreshes on focus, reconnect and periodically, and can be refreshed manually.
 - History is fetched in full. The interface initially shows the most recent 60 messages and reveals earlier entries on demand. A server cursor would reduce transfer size for large conversations.
 - The Railway demo serves the web client, API and Socket.IO from one HTTPS origin. MongoDB runs on the private network. The demo can pause when it reaches its free usage limit. A separate static host would need an `index.html` fallback for browser routes and a browser-compatible cookie configuration.
-- Further work includes testing additional browser engines, reducing the initial JavaScript chunk and coordinating persistent unread state with the API.
+- Further work includes testing additional browser engines, reducing the initial JavaScript chunk and adding cursor-based history.

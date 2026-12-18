@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
 import { z } from 'zod';
 import { config } from '@/shared/http';
 import { message, receive, history } from '@/entities/message';
 import { chats } from '@/entities/conversation';
+import { syncReceipts } from './receipts';
 import sound from './notification.mp3';
 import { useInbox } from './selection';
 
 interface Incoming {
+  'message sent': (data: unknown) => void;
+  'message receipts': (data: unknown) => void;
   'message received': (data: unknown) => void;
   getOnlineUsers: (ids: unknown) => void;
   typing: (chatId: unknown) => void;
@@ -22,6 +25,11 @@ interface Outgoing {
 type LiveSocket = Socket<Incoming, Outgoing>;
 export function useLive(userId: string, selected: string | null, expire: () => void) {
   const client = useQueryClient();
+  const receipts = useRef<ReturnType<typeof syncReceipts> | null>(null);
+  const markRead = useCallback(
+    (chatId: string, id: string) => receipts.current?.enqueue(chatId, id, 'read'),
+    [],
+  );
   const socket = useRef<LiveSocket | null>(null);
   const [online, setOnline] = useState(false);
   const [present, setPresent] = useState<string[]>([]);
@@ -33,6 +41,8 @@ export function useLive(userId: string, selected: string | null, expire: () => v
       autoConnect: false,
     });
     socket.current = connection;
+    const sync = syncReceipts(client, userId, expire);
+    receipts.current = sync;
     const seen = new Set<string>();
     let incoming: ReturnType<typeof setTimeout>;
     function offline() {
@@ -42,6 +52,7 @@ export function useLive(userId: string, selected: string | null, expire: () => v
     }
     connection.on('connect', () => {
       setOnline(true);
+      void sync.catchUp();
       const id = useInbox.getState().selected;
       if (id) connection.emit('join chat', id);
       void client.invalidateQueries({ queryKey: chats(userId).queryKey });
@@ -59,11 +70,21 @@ export function useLive(userId: string, selected: string | null, expire: () => v
       const result = z.array(z.string()).safeParse(raw);
       if (result.success) setPresent(result.data);
     });
+    connection.on('message receipts', sync.update);
+    connection.on('message sent', (raw) => {
+      const parsed = message.safeParse(raw);
+      if (parsed.success && parsed.data.sender._id === userId) {
+        receive(client, userId, parsed.data);
+        sync.refreshChats();
+      }
+    });
     connection.on('message received', (raw) => {
       const parsed = message.safeParse(raw);
       if (!parsed.success) return;
       const item = parsed.data;
       const chatId = item.chat._id;
+      if (item.receipts?.some((r) => r.userId === userId && !r.deliveredAt))
+        sync.enqueue(chatId, item._id, 'delivered');
       if (
         seen.has(item._id) ||
         client.getQueryData(history(userId, chatId).queryKey)?.some((m) => m._id === item._id)
@@ -75,9 +96,8 @@ export function useLive(userId: string, selected: string | null, expire: () => v
         if (first) seen.delete(first);
       }
       receive(client, userId, item);
-      void client.invalidateQueries({ queryKey: chats(userId).queryKey });
+      sync.refreshChats();
       const inbox = useInbox.getState();
-      if (inbox.selected !== chatId) inbox.notify(chatId);
       if (inbox.sounds) void new Audio(sound).play().catch(() => undefined);
     });
     connection.on('typing', (id) => {
@@ -105,6 +125,8 @@ export function useLive(userId: string, selected: string | null, expire: () => v
       clearTimeout(incoming);
       connection.removeAllListeners();
       connection.disconnect();
+      sync.dispose();
+      receipts.current = null;
       socket.current = null;
     };
   }, [client, expire, userId]);
@@ -126,5 +148,5 @@ export function useLive(userId: string, selected: string | null, expire: () => v
         if (connection.connected) connection.emit('stop typing', selected);
       }, 2500);
   }
-  return { online, present, typing, isTyping: !!selected && typingIn === selected };
+  return { markRead, online, present, typing, isTyping: !!selected && typingIn === selected };
 }

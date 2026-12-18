@@ -48,6 +48,7 @@ const message = {
 const server = setupServer(
   http.get(url + '/user/profile', () => HttpResponse.json({ user })),
   http.get(url + '/chat', () => HttpResponse.json({ populatedChats: [chat] })),
+  http.get(url + '/message/pending', () => HttpResponse.json({ messages: [] })),
   http.get(url + '/message/room', () => HttpResponse.json({ messages: [] })),
   http.post(url + '/auth/logout', () => HttpResponse.json({ message: 'Goodbye' })),
 );
@@ -107,19 +108,41 @@ it('clears the active thread when a protected request expires', async () => {
   expect(await screen.findByText(/Session ended/)).toBeVisible();
   expect(wire.events.size).toBe(0);
 });
-it('shows a single unread notification per event and clears it on selection', async () => {
+it('uses the server count across duplicates and selection until read on another device', async () => {
+  let unreadCount = 0;
+  server.use(
+    http.get(url + '/chat', () =>
+      HttpResponse.json({ populatedChats: [{ ...chat, unreadCount }] }),
+    ),
+  );
   const keyboard = mount();
   const thread = await screen.findByRole('button', { name: 'Example Person' });
   await keyboard.click(screen.getByRole('button', { name: 'Mute sounds' }));
+  unreadCount = 1;
   act(() => {
     wire.events.get('message received')?.(message);
     wire.events.get('message received')?.(message);
   });
-  await keyboard.click(screen.getByRole('button', { name: 'Notifications, 1 unread' }));
+  await keyboard.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
   const modal = await screen.findByRole('dialog');
   await keyboard.click(within(modal).getByText('Example Person'));
   await waitFor(() => expect(thread).toHaveAttribute('aria-current', 'true'));
-  expect(screen.getByRole('button', { name: 'Notifications, 0 unread' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Notifications, 1 unread' })).toBeVisible();
+  unreadCount = 0;
+  act(() =>
+    wire.events.get('message receipts')?.({
+      chatId: chat._id,
+      updates: [
+        {
+          userId: user._id,
+          messageId: message._id,
+          deliveredAt: chat.updatedAt,
+          readAt: chat.updatedAt,
+        },
+      ],
+    }),
+  );
+  expect(await screen.findByRole('button', { name: 'Notifications, 0 unread' })).toBeVisible();
 });
 it('ignores obsolete local storage when the profile returns 401', async () => {
   localStorage.setItem('auth-user', JSON.stringify(user));

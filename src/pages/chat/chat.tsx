@@ -23,7 +23,10 @@ export function Chat({ user, expire, logout, saved }: Props) {
   useEffect(() => () => useInbox.setState(useInbox.getInitialState()), []);
   function open(chat: Conversation) {
     client.setQueryData(chats(user._id).queryKey, (old) => [
-      chat,
+      {
+        ...chat,
+        unreadCount: chat.unreadCount ?? old?.find((c) => c._id === chat._id)?.unreadCount,
+      },
       ...(old ?? []).filter((c) => c._id !== chat._id),
     ]);
     inbox.select(chat._id);
@@ -41,7 +44,6 @@ export function Chat({ user, expire, logout, saved }: Props) {
         refresh={() => void list.refetch()}
         selected={selected?._id}
         present={live.present}
-        unread={inbox.unread}
         sounds={inbox.sounds}
         toggleSound={inbox.toggleSound}
         select={inbox.select}
