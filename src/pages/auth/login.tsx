@@ -13,7 +13,7 @@ export function Login({ onLogin }: { onLogin: (account: Account) => void }) {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({ resolver: zodResolver(credentials) });
+  } = useForm({ mode: 'onTouched', resolver: zodResolver(credentials) });
   return (
     <Screen title="Welcome back">
       <form

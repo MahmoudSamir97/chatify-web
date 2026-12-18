@@ -5,7 +5,7 @@ import { history } from '@/entities/message';
 import { type Conversation, details } from '@/entities/conversation';
 import { Composer } from '@/features/send-message';
 import { ManageGroup } from '@/features/manage-group';
-import { Avatar, Button, ErrorText } from '@/shared/ui';
+import { IconButton, Avatar, Button, ErrorText } from '@/shared/ui';
 import type { MarkRead } from './visible-reads';
 import { Timeline } from './timeline';
 
@@ -36,9 +36,9 @@ export function Panel({
   return (
     <section className="panel" aria-label="Conversation">
       <header className="row">
-        <button className="icon back" aria-label="Back to chats" onClick={back}>
+        <IconButton className="icon back" label="Back to chats" onClick={back}>
           <ArrowLeft />
-        </button>
+        </IconButton>
         <Avatar name={name} photo={photo} />
         <div className="min-w-0">
           <h2 className="truncate">{name}</h2>
@@ -53,13 +53,13 @@ export function Panel({
           </p>
         </div>
         {chat.isGroupChat && (
-          <button
+          <IconButton
             className="icon ml-auto"
-            aria-label="Group details"
+            label="Group details"
             onClick={() => setManage(true)}
           >
             <Settings2 />
-          </button>
+          </IconButton>
         )}
       </header>
       {messages.isPending ? (

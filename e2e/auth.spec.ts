@@ -42,9 +42,7 @@ test('mobile forms keep validation visible and toggles independent in both theme
   await page.getByRole('link', { name: 'Request another reset link' }).click();
   await expect(page).toHaveURL(/\/forget-password$/);
   await button(page, 'Send reset link').click();
-  await expect(field(page, 'Email')).toHaveAccessibleDescription(
-    'Enter a valid email address.',
-  );
+  await expect(field(page, 'Email')).toHaveAccessibleDescription('Enter your email address.');
   await field(page, 'Email').fill('unknown@example.com');
   await button(page, 'Send reset link').click();
   await expect(page.getByText(/If this email/)).toBeVisible();
@@ -105,4 +103,69 @@ test('recovery ends an active session, rejects a used link and requires the new 
   } finally {
     await active.close();
   }
+});
+
+test('empty forms show every error with matching focus rings, then clear each correction', async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') writes.push(request.url());
+  });
+  for (const [path, submit, count] of [
+    ['/login', 'Sign in', 2],
+    ['/signup', 'Create account', 5],
+    ['/forget-password', 'Send reset link', 1],
+    ['/auth/reset-password/' + 'a'.repeat(24) + '/' + 'b'.repeat(64), 'Update password', 2],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await button(page, submit).click();
+    const errors = page.getByRole('alert');
+    await expect(errors).toHaveCount(count);
+    const invalid = page.locator('input[aria-invalid=true]');
+    await expect(invalid).toHaveCount(count);
+    await expect(invalid.first()).toBeFocused();
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      const color = await errors.first().evaluate((el) => getComputedStyle(el).color);
+      await expect(invalid.first()).toHaveCSS('outline-color', color);
+      for (const control of await invalid.all())
+        await expect(control).toHaveCSS('border-color', color);
+    }
+    if (path === '/signup') {
+      await field(page, 'Full name').fill('Avery Taylor');
+      await expect(errors).toHaveCount(4);
+      await expect(field(page, 'Full name')).toHaveAttribute('aria-invalid', 'false');
+    }
+  }
+  expect(writes).toEqual([]);
+});
+
+test('password hints work with a pointer and keyboard and dismiss on Escape', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/login');
+  await field(page, 'Email').focus();
+  await page.keyboard.press('Tab');
+  await expect(field(page, 'Email')).toHaveAccessibleDescription('Enter your email address.');
+  await page.keyboard.press('Tab');
+  const toggle = button(page, 'Show password');
+  const tip = page.getByRole('tooltip');
+  await expect(toggle).toBeFocused();
+  await expect(tip).toHaveText('Show password');
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(tip).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await button(page, 'Sign in').click();
+  await toggle.hover();
+  await expect(tip).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(2);
+  if (process.env.CAPTURE_FEEDBACK) await page.screenshot({ path: 'docs/form-feedback.png' });
+  await toggle.click();
+  await expect(tip).toHaveCount(0);
+  await expect(field(page, 'Password')).toHaveAttribute('type', 'text');
 });

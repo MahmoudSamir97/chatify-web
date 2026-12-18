@@ -1,4 +1,4 @@
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, useId, useState } from 'react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 export function Button({ className, type = 'button', ...props }: ComponentProps<'button'>) {
@@ -39,13 +39,17 @@ export function PhotoInput({
   label: string;
   disabled?: boolean;
 }) {
+  const id = useId();
   const [error, setError] = useState('');
   return (
-    <label>
-      {label}
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
       <input
         disabled={disabled}
         type="file"
+        id={id}
+        aria-invalid={!!error}
+        aria-describedby={error ? id + '-error' : undefined}
         accept="image/*"
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -60,10 +64,10 @@ export function PhotoInput({
         }}
       />
       {error && (
-        <span role="alert" className="error">
+        <span id={id + '-error'} role="alert" className="error field-error">
           {error}
         </span>
       )}
-    </label>
+    </div>
   );
 }

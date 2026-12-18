@@ -339,12 +339,73 @@ a:hover,
   position: relative;
   min-width: 0;
 }
-.field input[aria-invalid='true'] {
-  border-color: var(--danger);
+input:focus-visible,
+textarea:focus-visible {
+  outline-width: 2px;
+  outline-color: var(--accent);
+  border-color: var(--accent);
 }
-.field .error {
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  outline-color: var(--danger);
+}
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   line-height: 1.4;
   font-weight: 500;
+}
+.field-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.action-tip {
+  position: fixed;
+  z-index: 20;
+  max-width: min(240px, calc(100vw - 16px));
+  overflow-wrap: anywhere;
+  padding: 7px 11px;
+  background: #133b3a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 9px;
+  box-shadow:
+    0 4px 16px #041a2533,
+    0 0 0 1px #94cec94d;
+  line-height: 1.4;
+}
+.action-tip::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+  background: inherit;
+  bottom: -4px;
+  left: var(--tip-arrow, 50%);
+}
+.action-tip.below::after {
+  bottom: auto;
+  top: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .action-tip {
+    animation: tip-in 0.12s ease-out;
+  }
+  @keyframes tip-in {
+    from {
+      opacity: 0;
+      translate: 0 2px;
+    }
+    to {
+      opacity: 1;
+      translate: 0;
+    }
+  }
 }
 .password-input {
   padding-inline-end: 52px;
@@ -726,6 +787,9 @@ a:hover,
   border-radius: 18px;
   padding: 8px;
   border: 1px solid var(--line);
+}
+.composer form:has([aria-invalid='true']) {
+  border-color: var(--danger);
 }
 .composer textarea {
   resize: none;

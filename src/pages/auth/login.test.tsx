@@ -31,3 +31,22 @@ it('keeps failed logins on the form without recording credentials', async () => 
   expect(success).not.toHaveBeenCalled();
   expect(localStorage.length).toBe(0);
 });
+
+it('validates untouched inputs on submit and corrects each error while editing', async () => {
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <Login onLogin={vi.fn()} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findAllByRole('alert')).toHaveLength(2);
+  const email = screen.getByLabelText('Email');
+  expect(email).toHaveFocus();
+  expect(email).toHaveAccessibleDescription('Enter your email address.');
+  await user.type(email, 'person@example.com');
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter your password.');
+  expect(email).toHaveAttribute('aria-invalid', 'false');
+});

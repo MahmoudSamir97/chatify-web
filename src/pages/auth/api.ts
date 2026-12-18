@@ -2,7 +2,11 @@ import { notice, request } from '@/shared/http';
 import { names, password } from '@/entities/session';
 import { z } from 'zod';
 
-const email = z.string().trim().pipe(z.email('Enter a valid email address.'));
+const email = z
+  .string()
+  .trim()
+  .min(1, 'Enter your email address.')
+  .pipe(z.email('Enter a valid email address.'));
 export const credentials = z.object({
   email,
   password: z.string().min(1, 'Enter your password.'),
