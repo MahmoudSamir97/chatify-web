@@ -20,6 +20,7 @@ export function EditProfile({
     handleSubmit,
     formState: { errors },
   } = useForm({
+    mode: 'onTouched',
     resolver: zodResolver(fields),
     defaultValues: {
       fullname: user.fullname,

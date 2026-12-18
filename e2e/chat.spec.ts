@@ -119,6 +119,8 @@ test('real failed login and rejected send preserve user input', async ({ page })
     { times: 1 },
   );
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
+  await thread(page, 'Send message');
+  await expect(field).toHaveAccessibleDescription('Write a message before sending.');
   await field.fill('Keep this draft');
   await thread(page, 'Send message');
   await expect(page.getByRole('alert')).toContainText('valid chat id');
@@ -134,6 +136,12 @@ test('group roles, add, remove, leave, rename and delete', async ({ browser }) =
     await b.route('https://example.invalid/**', (route) => route.abort());
     await login(a, 1);
     await thread(a, 'New group');
+    await thread(a, 'Create group');
+    await expect(a.getByRole('alert')).toHaveCount(2);
+    await expect(a.getByLabel('Group name')).toHaveAccessibleDescription('Enter a group name.');
+    await expect(a.getByLabel('Find people')).toHaveAccessibleDescription(
+      'Select at least two other people.',
+    );
     await a.getByLabel('Group name').fill('Book club');
     await a.getByLabel('Group photo (optional)').setInputFiles('public/chat.png');
     for (const id of [2, 3]) {
@@ -164,6 +172,9 @@ test('group roles, add, remove, leave, rename and delete', async ({ browser }) =
     );
     await a.getByLabel('Change group photo').setInputFiles('public/chat.png');
     expect((await updated).status()).toBe(200);
+    await a.getByLabel('Group name').fill('');
+    await thread(a, 'Rename group');
+    await expect(a.getByLabel('Group name')).toHaveAccessibleDescription('Enter a group name.');
     await a.getByLabel('Group name').fill('Reading circle');
     await thread(a, 'Rename group');
     await expect(
@@ -192,10 +203,11 @@ test('registration, email confirmation, reset, profile and photo boundaries', as
   page,
   request,
 }) => {
-  const mail = 'e2e@example.com';
+  const username = 'tester99' + test.info().repeatEachIndex;
+  const mail = username + '@example.com';
   await page.goto('/signup');
   await page.getByLabel('Full name').fill('Dalia King');
-  await page.getByLabel('Username').fill('tester99');
+  await page.getByLabel('Username').fill(username);
   await page.getByLabel('Email').fill(mail);
   await page.getByLabel('Password', { exact: true }).fill('Password1@');
   await page.getByLabel('Confirm password', { exact: true }).fill('Password1@');
@@ -219,6 +231,13 @@ test('registration, email confirmation, reset, profile and photo boundaries', as
   await thread(page, 'Sign in');
   await page.route('https://example.invalid/**', (route) => route.abort());
   await thread(page, 'Your profile');
+  await page.getByLabel('Full name').clear();
+  await page.getByLabel('Username').clear();
+  await thread(page, 'Save changes');
+  await expect(page.getByRole('alert')).toHaveCount(2);
+  await page.getByLabel('Full name').fill('Dalia King');
+  await page.getByLabel('Username').fill(username);
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByLabel('Bio').fill('Hello, world');
   await page.getByLabel('Change photo').setInputFiles('public/chat.png');
   await thread(page, 'Remove photo');

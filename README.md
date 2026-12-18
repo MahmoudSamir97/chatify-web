@@ -18,9 +18,19 @@ Chatify is a real-time messenger built with React and TypeScript. Start a privat
 
 [Desktop](docs/desktop.jpg) · [Tablet](docs/tablet.jpg) · [Mobile](docs/mobile.jpg) · [Architecture](docs/ARCHITECTURE.md) · [API contracts](docs/API-INTEGRATION.md)
 
-The recording uses two browser sessions and synthetic accounts on a local database. GitHub hosts the [MP4](docs/chatify-demo.mp4), so you can watch the walkthrough even when the live service is asleep.
+The [demo recording](docs/chatify-demo.mp4) uses two browser sessions and synthetic accounts on a local database. GitHub hosts the MP4, so you can watch the walkthrough even when the live service is asleep.
 
 To try it yourself, [create an account](https://chatify-production-27f9daa2.up.railway.app/signup) and open the verification link in your email. Sign in with a second account in a private window to see a reply arrive without reloading. Use sample messages on the public demo.
+
+### Delivery and form feedback
+
+| [Group message details](docs/message-status.png)                                                                            | [Sign-in validation](docs/form-feedback.png)                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/message-status.png" alt="Group message details with one read receipt and one pending recipient" width="640"> | <img src="docs/form-feedback.png" alt="Mobile sign-in form with two inline errors and a password visibility tooltip" width="166"> |
+
+**Sent** means the server saved the message. **Delivered** means a recipient’s device acknowledged the content. **Read** means the end of the message stayed visible for 350 ms in a focused tab with no dialog open. Open the status for per-person timestamps. Unread totals survive sign-out and synchronize across tabs. A manual retry of the same draft reuses its ID to prevent duplicate messages after a lost response.
+
+Submitting an empty form displays all missing required fields. Account forms also validate when you leave a field and update the message as you correct it. Invalid borders, focus rings and error text share the same color in both themes. Hover over an icon or focus it with the keyboard to see its label. Press Escape to dismiss the tooltip.
 
 ## Engineering highlights
 
@@ -130,9 +140,9 @@ npx playwright install --with-deps chromium
 npm run e2e
 ```
 
-The harness uses ports 4173 and 4174. MongoDB Memory Server downloads a local binary on first use. The suite creates its own database and identities. It exercises real cookies, Express, MongoDB and Socket.IO. Nodemailer and Cloudinary use test replacements at the external boundary. The rejected-send test changes one outgoing chat ID to exercise a real API rejection. Set `PLAYWRIGHT_CHANNEL=chrome` to exercise an installed Chrome browser. Set `CAPTURE_UI=1` for layout screenshots and `CAPTURE_RECEIPTS=1` for the group receipt dialog.
+The harness uses ports 4173 and 4174. MongoDB Memory Server downloads a local binary on first use. The suite creates its own database and identities. It exercises real cookies, Express, MongoDB and Socket.IO. Nodemailer and Cloudinary use test replacements at the external boundary. The rejected-send test changes one outgoing chat ID to exercise a real API rejection. Set `PLAYWRIGHT_CHANNEL=chrome` to exercise an installed Chrome browser. Set `CAPTURE_UI=1` for layout screenshots, `CAPTURE_RECEIPTS=1` for group receipts or `CAPTURE_FEEDBACK=1` for the sign-in form.
 
-Local validation covered **31 Vitest tests and 12 Playwright journeys**. The Vitest run measured 61.45% statements, 51.06% branches, 49.41% functions and 61.94% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. The badge above tracks the latest run on `main`.
+Local validation covered **32 Vitest tests and 14 Playwright journeys**. The Vitest run measured 62.03% statements, 49.28% branches, 51.30% functions and 62.55% lines. These numbers exclude browser coverage. The [GitHub Actions workflow](.github/workflows/verify.yml) runs clean installation, type, lint, architecture, formatting, coverage, build and browser checks. The badge above tracks the latest run on `main`.
 
 ## Limitations and next steps
 

@@ -1,9 +1,9 @@
-import { useState, useRef } from 'react';
+import { useId, useState, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Send, Smile } from 'lucide-react';
 import { receive, send } from '@/entities/message';
 import { chats } from '@/entities/conversation';
-import { ErrorText } from '@/shared/ui';
+import { ErrorText, IconButton } from '@/shared/ui';
 
 type Props = {
   userId: string;
@@ -12,6 +12,8 @@ type Props = {
   typing: (active: boolean) => void;
 };
 export function Composer({ userId, chatId, online, typing }: Props) {
+  const errorId = useId();
+  const [empty, setEmpty] = useState(false);
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
   const [emoji, setEmoji] = useState(false);
@@ -24,11 +26,17 @@ export function Composer({ userId, chatId, online, typing }: Props) {
       void client.invalidateQueries({ queryKey: chats(userId).queryKey });
     },
   });
-  const canSend = online && !!draft.trim() && !post.isPending;
+  const canSend = online && !post.isPending;
   return (
     <div className="composer">
       {post.isPending && <p role="status">Sending…</p>}
-      <ErrorText error={post.error} />
+      {empty ? (
+        <p role="alert" className="error" id={errorId}>
+          Write a message before sending.
+        </p>
+      ) : (
+        <ErrorText error={post.error} />
+      )}
       {post.isError && post.variables.text === draft.trim() && (
         <button className="chip" disabled={!online} onClick={() => post.mutate(post.variables)}>
           Retry send
@@ -40,7 +48,10 @@ export function Composer({ userId, chatId, online, typing }: Props) {
             <button
               key={symbol}
               onClick={() => {
-                if (draft.length + symbol.length <= 5000) setDraft(draft + symbol);
+                if (draft.length + symbol.length <= 5000) {
+                  setEmpty(false);
+                  setDraft(draft + symbol);
+                }
                 setEmoji(false);
                 input.current?.focus();
               }}
@@ -54,6 +65,11 @@ export function Composer({ userId, chatId, online, typing }: Props) {
         className="row"
         onSubmit={(event) => {
           event.preventDefault();
+          if (canSend && !draft.trim()) {
+            setEmpty(true);
+            input.current?.focus();
+            return;
+          }
           if (canSend) {
             typing(false);
             setEmoji(false);
@@ -67,25 +83,29 @@ export function Composer({ userId, chatId, online, typing }: Props) {
           }
         }}
       >
-        <button
+        <IconButton
           className="icon"
-          aria-label="Choose emoji"
+          label="Choose emoji"
           aria-expanded={emoji}
           disabled={post.isPending}
           type="button"
           onClick={() => setEmoji(!emoji)}
         >
           <Smile />
-        </button>
+        </IconButton>
         <textarea
           ref={input}
           aria-label="Message"
+          aria-required
+          aria-invalid={empty}
+          aria-describedby={empty ? errorId : undefined}
           placeholder="Write a message…"
           rows={1}
           readOnly={post.isPending}
           maxLength={5000}
           value={draft}
           onChange={(event) => {
+            if (event.target.value.trim()) setEmpty(false);
             setDraft(event.target.value);
             typing(!!event.target.value);
           }}
@@ -98,14 +118,14 @@ export function Composer({ userId, chatId, online, typing }: Props) {
             if (event.key === 'Escape') setEmoji(false);
           }}
         />
-        <button
+        <IconButton
           className="icon primary"
           type="submit"
-          aria-label="Send message"
+          label="Send message"
           disabled={!canSend}
         >
           <Send />
-        </button>
+        </IconButton>
       </form>
     </div>
   );

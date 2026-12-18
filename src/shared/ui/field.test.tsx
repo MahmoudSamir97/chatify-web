@@ -17,6 +17,12 @@ it('toggles a password independently with the keyboard without submitting', asyn
   await user.tab();
   const toggle = screen.getByRole('button', { name: 'Show password' });
   expect(toggle).toHaveFocus();
+  const tip = screen.getByRole('tooltip');
+  expect(tip).toHaveTextContent('Show password');
+  expect(toggle).toHaveAttribute('aria-describedby', tip.id);
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  expect(toggle).toHaveFocus();
   expect(toggle).toHaveAttribute('type', 'button');
   expect(toggle).toHaveAttribute('aria-controls', password.id);
   await user.keyboard('{Enter}');

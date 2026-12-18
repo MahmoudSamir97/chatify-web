@@ -16,7 +16,7 @@ import { type Account } from '@/entities/session';
 import { FindUser } from '@/entities/user';
 import { EditProfile } from '@/features/edit-profile';
 import { CreateGroup } from '@/features/create-group';
-import { Avatar, Button, ErrorText, Modal } from '@/shared/ui';
+import { IconButton, Avatar, Button, ErrorText, Modal } from '@/shared/ui';
 type Props = {
   user: Account;
   items: Conversation[];
@@ -70,69 +70,53 @@ export function Sidebar({
   return (
     <>
       <nav aria-label="Your account" className="rail">
-        <div className="logo" title="Chatify">
+        <div className="logo">
+          <span className="sr-only">Chatify</span>
           <MessageCircleMore />
         </div>
-        <button
+        <IconButton
           className="icon relative"
-          title="Notifications"
+          label="Notifications"
           aria-label={'Notifications, ' + count + ' unread'}
           onClick={() => setView('alerts')}
         >
           <Bell />
           {count > 0 && <span className="badge">{count}</span>}
-        </button>
-        <button
-          className="icon"
-          title={soundLabel}
-          aria-label={soundLabel}
-          onClick={toggleSound}
-        >
+        </IconButton>
+        <IconButton className="icon" label={soundLabel} onClick={toggleSound}>
           {sounds ? <Volume2 /> : <VolumeX />}
-        </button>
-        <button
-          className="profile"
-          title="Your profile"
-          aria-label="Your profile"
-          onClick={() => setView('profile')}
-        >
+        </IconButton>
+        <IconButton className="profile" label="Your profile" onClick={() => setView('profile')}>
           <Avatar name={user.fullname} photo={user.profileImage?.secure_url} />
-        </button>
-        <button className="icon" title="Sign out" aria-label="Sign out" onClick={logout}>
+        </IconButton>
+        <IconButton className="icon" label="Sign out" onClick={logout}>
           <LogOut />
-        </button>
+        </IconButton>
       </nav>
       <aside className="sidebar">
         <div className="side-head stack">
           <div className="row">
             <h1>Chats</h1>
-            <button
+            <IconButton
               className="icon ml-auto"
-              aria-label="Refresh conversations"
-              title="Refresh conversations"
+              label="Refresh conversations"
               onClick={refresh}
             >
               <RefreshCw size={17} />
-            </button>
-            <button
-              className="icon"
-              aria-label="New group"
-              title="New group"
-              onClick={() => setView('group')}
-            >
+            </IconButton>
+            <IconButton className="icon" label="New group" onClick={() => setView('group')}>
               <Users />
-            </button>
-            <button
+            </IconButton>
+            <IconButton
               className="icon primary"
-              aria-label="New chat"
-              title="New chat"
+              label="New chat"
               onClick={() => {
                 start.reset();
                 setView('private');
               }}
             >
               <SquarePen />
-            </button>
+            </IconButton>
           </div>
           <div className="search">
             <Search size={18} />

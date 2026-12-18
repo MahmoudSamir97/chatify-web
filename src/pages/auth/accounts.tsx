@@ -13,8 +13,8 @@ export function Signup() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
-  } = useForm({ resolver: zodResolver(registration) });
+    formState: { errors, touchedFields, isSubmitted },
+  } = useForm({ mode: 'onTouched', resolver: zodResolver(registration) });
   return (
     <Screen title="Create an account">
       {submit.data ? (
@@ -57,7 +57,10 @@ export function Signup() {
             type="password"
             autoComplete="new-password"
             required
-            {...register('password', { deps: 'confirmPassword' })}
+            {...register('password', {
+              deps:
+                isSubmitted || touchedFields.confirmPassword ? 'confirmPassword' : undefined,
+            })}
             error={errors.password?.message}
           />
           <Field
@@ -99,7 +102,7 @@ export function Forgot() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({ resolver: zodResolver(recovery) });
+  } = useForm({ mode: 'onTouched', resolver: zodResolver(recovery) });
   return (
     <Screen title={submit.data ? 'Check your inbox' : 'Forgot password?'}>
       {submit.data ? (
@@ -173,8 +176,8 @@ function ResetPassword({ id, token }: { id: string; token: string }) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
-  } = useForm({ resolver: zodResolver(resetForm) });
+    formState: { errors, touchedFields, isSubmitted },
+  } = useForm({ mode: 'onTouched', resolver: zodResolver(resetForm) });
   if (submit.error instanceof HttpError && [401, 404].includes(submit.error.status))
     return <InvalidResetLink />;
   return (
@@ -194,7 +197,12 @@ function ResetPassword({ id, token }: { id: string; token: string }) {
             type="password"
             autoComplete="new-password"
             required
-            {...register('newPassword', { deps: 'confirmNewPassword' })}
+            {...register('newPassword', {
+              deps:
+                isSubmitted || touchedFields.confirmNewPassword
+                  ? 'confirmNewPassword'
+                  : undefined,
+            })}
             error={errors.newPassword?.message}
           />
           <Field

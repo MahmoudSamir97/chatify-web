@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { changeGroup, chats, type Change, type Conversation } from '@/entities/conversation';
 import { FindUser } from '@/entities/user';
-import { Avatar, Button, ErrorText, Modal, PhotoInput } from '@/shared/ui';
+import { Field, Avatar, Button, ErrorText, Modal, PhotoInput } from '@/shared/ui';
 
 export function ManageGroup({
   chat,
@@ -17,6 +17,7 @@ export function ManageGroup({
 }) {
   const client = useQueryClient();
   const admin = chat.groupAdmin?._id === userId;
+  const [submitted, setSubmitted] = useState(false);
   const [name, setName] = useState(chat.chatName);
   const [confirm, setConfirm] = useState(false);
   const edit = useMutation({
@@ -36,16 +37,28 @@ export function ManageGroup({
   return (
     <Modal title="Group details" close={close}>
       <fieldset disabled={edit.isPending} className="stack">
-        <label>
-          Group name
-          <input value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <Button
-          disabled={!name.trim() || name.trim() === chat.chatName}
-          onClick={() => edit.mutate({ action: 'rename-group', chatName: name.trim() })}
+        <form
+          noValidate
+          className="stack"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSubmitted(true);
+            if (!name.trim() || name.trim() === chat.chatName || edit.isPending) return;
+            edit.mutate({ action: 'rename-group', chatName: name.trim() });
+          }}
         >
-          Rename group
-        </Button>
+          <Field
+            label="Group name"
+            onBlur={() => setSubmitted(true)}
+            required
+            value={name}
+            error={submitted && !name.trim() ? 'Enter a group name.' : undefined}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Button type="submit" disabled={name.trim() === chat.chatName}>
+            Rename group
+          </Button>
+        </form>
         <PhotoInput
           label="Change group photo"
           onFile={(photo) => edit.mutate({ action: 'update-image', photo })}
