@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
-const sha = '66605e8588e868a0e485f01a2e9c176830a1593a';
+const sha = 'd02e85316edeb89c51ccea1a749403091518052a';
 const location = process.env.CHATIFY_TEST_API;
 if (!location)
   throw new Error('Set CHATIFY_TEST_API to the disposable API checkout. See README.');
@@ -99,6 +99,12 @@ await users[2].agent
   .post('/api/message')
   .send({ chatId: group.body._id, content: 'New moodboard is ready' })
   .expect(201);
+// The initial inbox is historical context, already read on all devices.
+const seededAt = new Date();
+await require('./models/messageModel').updateMany(
+  { 'receipts.0': { $exists: true } },
+  { $set: { 'receipts.$[].readAt': seededAt, 'receipts.$[].deliveredAt': seededAt } },
+);
 const server = createServer((req, res) => {
   if (req.url.startsWith('/mail/')) {
     const url = mail.get(req.url.slice(6));

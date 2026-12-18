@@ -17,7 +17,7 @@ export function Composer({ userId, chatId, online, typing }: Props) {
   const [emoji, setEmoji] = useState(false);
   const client = useQueryClient();
   const post = useMutation({
-    mutationFn: (text: string) => send(chatId, text),
+    mutationFn: ({ text, id }: { text: string; id: string }) => send(chatId, text, id),
     onSuccess: (item) => {
       receive(client, userId, item);
       setDraft('');
@@ -27,7 +27,13 @@ export function Composer({ userId, chatId, online, typing }: Props) {
   const canSend = online && !!draft.trim() && !post.isPending;
   return (
     <div className="composer">
+      {post.isPending && <p role="status">Sending…</p>}
       <ErrorText error={post.error} />
+      {post.isError && post.variables.text === draft.trim() && (
+        <button className="chip" disabled={!online} onClick={() => post.mutate(post.variables)}>
+          Retry send
+        </button>
+      )}
       {emoji && (
         <div className="emojis" role="group" aria-label="Emoji">
           {Array.from('😀😂🥰😎😅🤔🥳👋👍🙌👏💚✨🔥🎉🚀').map((symbol) => (
@@ -51,7 +57,12 @@ export function Composer({ userId, chatId, online, typing }: Props) {
           if (canSend) {
             typing(false);
             setEmoji(false);
-            post.mutate(draft.trim());
+            const text = draft.trim();
+            const id =
+              post.isError && post.variables.text === text
+                ? post.variables.id
+                : crypto.randomUUID();
+            post.mutate({ text, id });
             input.current?.focus();
           }
         }}

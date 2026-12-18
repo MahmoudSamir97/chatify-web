@@ -1,5 +1,8 @@
 import { useLayoutEffect, useState, useRef, Fragment } from 'react';
 import type { Message } from '@/entities/message';
+import type { Conversation } from '@/entities/conversation';
+import { MessageStatus } from './message-status';
+import { useVisibleReads, type MarkRead } from './visible-reads';
 import { Avatar } from '@/shared/ui';
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -11,16 +14,21 @@ function day(date: string) {
 }
 export function Timeline({
   messages,
+  members,
+  markRead,
   userId,
   group,
   peer,
 }: {
+  members: Conversation['users'];
+  markRead: MarkRead;
   peer: string;
   messages: Message[];
   userId: string;
   group: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
+  useVisibleReads(list, markRead);
   const pinned = useRef(true);
   const anchor = useRef<{ element: Element; top: number } | null>(null);
   const [first, setFirst] = useState(() => Math.max(0, messages.length - 60));
@@ -63,6 +71,7 @@ export function Timeline({
           const prior = messages[first + index - 1];
           const next = messages[first + index + 1];
           const mine = m.sender._id === userId;
+          const unread = !mine && m.receipts?.some((r) => r.userId === userId && !r.readAt);
           const newDay = !index || !prior || day(m.createdAt) !== day(prior.createdAt);
           const starts = newDay || prior?.sender._id !== m.sender._id;
           const ends =
@@ -90,7 +99,16 @@ export function Timeline({
                 <div className="bubble">
                   {group && !mine && starts && <strong>{m.sender.username}</strong>}
                   <p>{m.content}</p>
-                  <time dateTime={m.createdAt}>{clock.format(new Date(m.createdAt))}</time>
+                  <div className="message-meta">
+                    <time
+                      data-chat={m.chat._id}
+                      data-unread={unread ? m._id : undefined}
+                      dateTime={m.createdAt}
+                    >
+                      {clock.format(new Date(m.createdAt))}
+                    </time>
+                    {mine && <MessageStatus message={m} members={members} />}
+                  </div>
                 </div>
               </article>
             </Fragment>

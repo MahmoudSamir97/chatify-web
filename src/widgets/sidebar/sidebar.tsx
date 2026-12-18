@@ -25,7 +25,6 @@ type Props = {
   refresh: () => void;
   selected?: string;
   present: string[];
-  unread: Record<string, number>;
   sounds: boolean;
   toggleSound: () => void;
   select: (id: string) => void;
@@ -42,7 +41,6 @@ export function Sidebar({
   refresh,
   selected,
   present,
-  unread,
   sounds,
   toggleSound,
   select,
@@ -61,11 +59,11 @@ export function Sidebar({
     open(chat);
   }
   const start = useMutation({ mutationFn: openPrivate, onSuccess: show });
-  const alerts = items.filter((chat) => unread[chat._id]);
-  const count = alerts.reduce((total, chat) => total + (unread[chat._id] ?? 0), 0);
+  const alerts = items.filter((chat) => chat.unreadCount);
+  const count = alerts.reduce((total, chat) => total + (chat.unreadCount ?? 0), 0);
   const filtered = items.filter(
     (chat) =>
-      (filter === 'All' || (filter === 'Groups' ? chat.isGroupChat : unread[chat._id])) &&
+      (filter === 'All' || (filter === 'Groups' ? chat.isGroupChat : chat.unreadCount)) &&
       details(chat, user._id).name.toLowerCase().includes(term.trim().toLowerCase()),
   );
   const soundLabel = sounds ? 'Mute sounds' : 'Enable sounds';
@@ -179,7 +177,7 @@ export function Sidebar({
             filtered.map((chat) => {
               const { id, name, photo } = details(chat, user._id);
               const latest = chat.latestMessage;
-              const total = unread[chat._id] ?? 0;
+              const total = chat.unreadCount ?? 0;
               return (
                 <button
                   key={chat._id}
@@ -242,7 +240,7 @@ export function Sidebar({
                 }}
               >
                 {details(chat, user._id).name}
-                <span className="badge">{unread[chat._id]}</span>
+                <span className="badge">{chat.unreadCount}</span>
               </button>
             ))
           ) : (

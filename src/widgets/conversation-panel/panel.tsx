@@ -6,9 +6,11 @@ import { type Conversation, details } from '@/entities/conversation';
 import { Composer } from '@/features/send-message';
 import { ManageGroup } from '@/features/manage-group';
 import { Avatar, Button, ErrorText } from '@/shared/ui';
+import type { MarkRead } from './visible-reads';
 import { Timeline } from './timeline';
 
 type Props = {
+  markRead: MarkRead;
   chat: Conversation;
   userId: string;
   online: boolean;
@@ -17,7 +19,16 @@ type Props = {
   present: string[];
   back: () => void;
 };
-export function Panel({ chat, userId, online, typing, isTyping, present, back }: Props) {
+export function Panel({
+  markRead,
+  chat,
+  userId,
+  online,
+  typing,
+  isTyping,
+  present,
+  back,
+}: Props) {
   const messages = useQuery(history(userId, chat._id));
   const [manage, setManage] = useState(false);
   const { name, photo, id } = details(chat, userId);
@@ -62,6 +73,8 @@ export function Panel({ chat, userId, online, typing, isTyping, present, back }:
         </div>
       ) : (
         <Timeline
+          markRead={markRead}
+          members={chat.users}
           peer={name}
           messages={messages.data}
           userId={userId}

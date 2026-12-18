@@ -12,6 +12,7 @@ const person = z.object({
 export const conversation = z.object({
   _id: z.string().min(1),
   chatName: z.string(),
+  unreadCount: z.number().int().nonnegative().optional(),
   isGroupChat: z.boolean(),
   users: z.array(person),
   groupAdmin: person.nullish(),

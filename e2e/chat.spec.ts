@@ -28,7 +28,9 @@ test('two cookie sessions exchange messages once and restore their history', asy
     await Promise.all([thread(a, 'Leo Brooks'), thread(b, 'Maya Chen')]);
     await send(a, 'Are we ready?');
     await expect(log(b).getByText('Are we ready?', { exact: true })).toHaveCount(1);
+    await expect(log(a).getByRole('button', { name: 'Message info, Read' })).toBeVisible();
     await send(b, 'Ready to go');
+    await expect(log(b).getByRole('button', { name: 'Message info, Read' })).toBeVisible();
     await expect(log(a).getByText('Ready to go', { exact: true })).toHaveCount(1);
     for (const [page, peer] of [
       [a, 'Leo Brooks'],
@@ -144,6 +146,16 @@ test('group roles, add, remove, leave, rename and delete', async ({ browser }) =
     await thread(b, 'Book club');
     await send(b, 'First group message');
     await expect(log(a).getByText('First group message')).toHaveCount(1);
+    await expect(log(b).getByRole('button', { name: 'Message info, Read 1/2' })).toBeVisible();
+    await thread(b, 'Message info, Read 1/2');
+    const info = b.getByRole('dialog');
+    await expect(info.getByText('Maya Chen')).toBeVisible();
+    await expect(info.getByText('Nora Diaz')).toBeVisible();
+    await expect(info.getByText('Waiting for delivery')).toHaveCount(1);
+    await expect(info.getByText('1 of 2 read · 1 of 2 delivered')).toBeVisible();
+    if (process.env.CAPTURE_RECEIPTS) await b.screenshot({ path: 'docs/message-status.png' });
+    await b.keyboard.press('Escape');
+    await expect(log(b).getByRole('button', { name: 'Message info, Read 1/2' })).toBeFocused();
     await thread(a, 'Group details');
     const updated = a.waitForResponse(
       (response) =>
@@ -252,7 +264,12 @@ test('history keeps the reading position, including during live arrivals', async
     await send(other, 'New arrival');
     await expect(log(page).getByText('New arrival')).toHaveCount(1);
     expect(await position()).toBeLessThanOrEqual(1);
+    await expect(
+      log(other).getByRole('button', { name: 'Message info, Delivered' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /Notifications, [1-9]/ })).toBeVisible();
     await thread(page, 'Jump to latest');
+    await expect(log(other).getByRole('button', { name: 'Message info, Read' })).toBeVisible();
     await expect(log(page).getByText('New arrival')).toBeInViewport();
   } finally {
     await other.close();
@@ -328,4 +345,74 @@ test('cookie expiry ends the session and an idle tab follows logout', async ({
   await thread(page, 'Refresh conversations');
   await expect(page.getByText(/Session ended/)).toBeVisible();
   await expect(log(page)).toHaveCount(0);
+});
+
+test('offline delivery survives closing the inbox and a read clears every tab', async ({
+  browser,
+}) => {
+  const sender = await browser.newPage();
+  const context = await browser.newContext();
+  try {
+    await login(sender, 1);
+    await thread(sender, 'Aria Bennett');
+    await send(sender, 'The updated design is ready.');
+    const status = log(sender).getByRole('button', { name: /Message info/ });
+    await expect(status).toHaveText('Sent');
+    const receiver = await context.newPage();
+    await login(receiver, 7);
+    await expect(status).toHaveText('Delivered');
+    const badge = (page: Page, count: number) =>
+      page.getByRole('button', { name: 'Notifications, ' + count + ' unread' });
+    await expect(badge(receiver, 1)).toBeVisible();
+    await receiver.close();
+    await sender.reload();
+    await thread(sender, 'Aria Bennett');
+    await expect(status).toHaveText('Delivered');
+    const inbox = await context.newPage();
+    await inbox.goto('/');
+    await expect(badge(inbox, 1)).toBeVisible();
+    const reader = await context.newPage();
+    await reader.goto('/');
+    await thread(reader, 'Maya Chen');
+    await expect(status).toHaveText('Read');
+    await expect(badge(inbox, 0)).toBeVisible();
+    await expect(badge(reader, 0)).toBeVisible();
+    await inbox.reload();
+    await expect(badge(inbox, 0)).toBeVisible();
+    await sender.setViewportSize({ width: 390, height: 844 });
+    await status.click();
+    const info = sender.getByRole('dialog');
+    await expect(info.getByText('Aria Bennett')).toBeVisible();
+    await expect(info.getByText('1 of 1 read · 1 of 1 delivered')).toBeVisible();
+    expect(await info.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  } finally {
+    await sender.close();
+    await context.close();
+  }
+});
+
+test('retrying a lost send response reuses the original message', async ({ page }) => {
+  await login(page, 1);
+  await thread(page, 'Nora Diaz');
+  await page.route(
+    '**/api/message',
+    async (route) => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      await route.abort('failed');
+    },
+    { times: 1 },
+  );
+  const text = 'One invitation only';
+  await send(page, text);
+  const replay = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/message') && response.request().method() === 'POST',
+  );
+  await thread(page, 'Retry send');
+  expect((await replay).status()).toBe(200);
+  await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue('');
+  await page.reload();
+  await thread(page, 'Nora Diaz');
+  await expect(log(page).getByText(text)).toHaveCount(1);
 });
